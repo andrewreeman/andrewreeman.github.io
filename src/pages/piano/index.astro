@@ -1,0 +1,231 @@
+---
+import Base from '../../layouts/Base.astro';
+import FilterList from '../../components/FilterList.astro';
+import { getPosts, postDate, postTitle, postUrl } from '../../lib/posts';
+import { formatDate } from '../../lib/format';
+
+const posts = await getPosts('piano');
+const recordings = posts.filter((post) => post.data.recording);
+const latest = recordings[0];
+
+// Yamaha 50 Classics: which of the 50 have a post.
+const bySeries = new Map(posts.filter((post) => post.data.series).map((post) => [post.data.series!, post]));
+const pieces = Array.from({ length: 50 }, (_, i) => ({ n: i + 1, post: bySeries.get(i + 1) }));
+
+// Old titles read "Yamaha 50 Classics - Piece - Composer"; show just the piece.
+// Compare without accents: titles spell "Dvorak", the composer field "Dvořák".
+const plain = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+function pieceName(title: string, composer?: string): string {
+  let name = title.replace(/^Yamaha 50 Classics\s*-\s*/, '');
+  if (!composer) return name;
+  const parts = name.split(/\s+-\s+/);
+  if (parts.length > 1 && plain(parts.at(-1)!) === plain(composer)) parts.pop();
+  else if (parts.length > 1 && plain(parts[0]) === plain(composer)) parts.shift();
+  return parts.join(' - ');
+}
+
+// Filter by the composers with more than one recording.
+const counts = new Map<string, number>();
+for (const post of recordings) if (post.data.composer) counts.set(post.data.composer, (counts.get(post.data.composer) ?? 0) + 1);
+const composers = [...counts].filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1]).map(([name]) => name);
+---
+<Base title="Piano" description="Andrew Reeman's piano recordings, working through the Yamaha 50 Classics.">
+  <div class="wrap">
+    <section class="intro">
+      <div class="intro-text">
+        <p class="eyebrow">Recordings</p>
+        <h1 class="display">Piano</h1>
+        <p class="lede">I'm recording my way through the Yamaha 50 Classics, with the odd piece from outside the book.</p>
+      </div>
+
+      {latest && (
+        <div class="now-playing">
+          <p class="eyebrow">Latest{latest.data.series && ` · No. ${latest.data.series}`} · {formatDate(postDate(latest))}</p>
+          <p class="piece">
+            <a href={postUrl(latest)}>{pieceName(postTitle(latest), latest.data.composer)}</a>
+            {latest.data.composer && <span>{latest.data.composer}</span>}
+          </p>
+          <audio controls preload="none" src={latest.data.recording}></audio>
+        </div>
+      )}
+    </section>
+
+    <section aria-labelledby="series-h" class="series">
+      <div class="heading-row">
+        <h2 id="series-h" class="section-title small">Yamaha 50 Classics</h2>
+        <span class="mono count">{bySeries.size} of 50 recorded</span>
+      </div>
+      <ol class="grid">
+        {pieces.map(({ n, post }) => (
+          <li>
+            {post ? (
+              <a class="done" href={postUrl(post)} title={pieceName(postTitle(post), post.data.composer)}>
+                <span class="visually-hidden">No. </span>{n}<span class="visually-hidden">: {pieceName(postTitle(post), post.data.composer)}</span>
+              </a>
+            ) : (
+              <span class="todo" title={`No. ${n}, not recorded yet`}>
+                <span class="visually-hidden">No. </span>{n}<span class="visually-hidden">: not recorded yet</span>
+              </span>
+            )}
+          </li>
+        ))}
+      </ol>
+      <p class="legend">Dark squares are recorded. Each one links to its recording.</p>
+    </section>
+
+    <section aria-labelledby="all-h" class="all">
+      <div class="heading-row">
+        <h2 id="all-h" class="section-title">All recordings</h2>
+        <FilterList label="Filter by composer" options={composers} target="recordings" />
+      </div>
+      <ol class="rows" id="recordings">
+        {recordings.map((post) => (
+          <li data-filter={post.data.composer ?? ''}>
+            <a href={postUrl(post)}>
+              <span class="when no">{post.data.series ? `No. ${post.data.series}` : '—'}</span>
+              <span class="what">{pieceName(postTitle(post), post.data.composer)}</span>
+              <span class="composer">{post.data.composer ?? ''}</span>
+              <span class="when">{formatDate(postDate(post))}</span>
+            </a>
+          </li>
+        ))}
+      </ol>
+    </section>
+  </div>
+</Base>
+
+<style>
+  .intro {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 40px 48px;
+    padding: 88px 0 64px;
+  }
+
+  .intro-text {
+    flex: 999 1 480px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .now-playing {
+    flex: 1 1 340px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 24px;
+    background: var(--ink);
+    color: #fff;
+    border-radius: var(--radius);
+  }
+
+  .now-playing .eyebrow {
+    font-size: 12px;
+    color: var(--accent-on-dark);
+  }
+
+  .piece {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 26px;
+    font-weight: 600;
+    line-height: 1.15;
+  }
+
+  .piece a:hover {
+    color: var(--accent-on-dark);
+  }
+
+  .piece span {
+    display: block;
+    font-size: 17px;
+    font-weight: 500;
+    color: var(--on-dark-muted);
+  }
+
+  .now-playing audio {
+    width: 100%;
+  }
+
+  .heading-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+
+  .section-title.small {
+    font-size: 24px;
+  }
+
+  .count {
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .series {
+    padding-bottom: 72px;
+  }
+
+  .grid {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(36px, 1fr));
+    gap: 6px;
+  }
+
+  .grid a,
+  .grid .todo {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    height: 44px;
+    padding-bottom: 4px;
+    border-radius: 3px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+  }
+
+  .grid .done {
+    background: var(--ink);
+    color: #fff;
+  }
+
+  .grid .done:hover {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  .grid .todo {
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    color: var(--muted);
+  }
+
+  .legend {
+    margin: 12px 0 0;
+    font-size: 14px;
+    color: var(--muted);
+  }
+
+  .all {
+    padding-bottom: 96px;
+  }
+
+  .no {
+    width: 64px;
+  }
+
+  .composer {
+    width: 140px;
+    color: var(--ink-2);
+    font-size: 15px;
+  }
+</style>

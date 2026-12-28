@@ -52,6 +52,8 @@ jobs:
           cache: npm
       - name: Install
         run: npm ci
+      - name: Type-check
+        run: npm run check
       - name: Build with Astro
         run: npm run build
       - name: Check every legacy URL is still served

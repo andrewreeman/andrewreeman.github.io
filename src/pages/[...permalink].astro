@@ -3,7 +3,7 @@
 // permalink field), new ones at /posts/<slug>. See src/lib/posts.ts.
 import { getCollection, render } from 'astro:content';
 import Post from '../layouts/Post.astro';
-import { postDate, postRoute, postTitle } from '../lib/posts';
+import { postDate, postRoute, postSection, postTitle, SECTION_NAMES } from '../lib/posts';
 
 export async function getStaticPaths() {
   const posts = await getCollection('posts');
@@ -16,7 +16,9 @@ export async function getStaticPaths() {
 
 const { post } = Astro.props;
 const { Content } = await render(post);
+const section = postSection(post);
+const sectionHref = { spectral: '/spectralsuite/', piano: '/piano/', notes: '/notes/' }[section];
 ---
-<Post title={postTitle(post)} date={postDate(post)}>
+<Post title={postTitle(post)} date={postDate(post)} section={SECTION_NAMES[section]} sectionHref={sectionHref}>
   <Content />
 </Post>

@@ -1,15 +1,162 @@
 ---
-// Placeholder home page until the layouts from the mock-ups are built.
+import Base from '../layouts/Base.astro';
+import Bars from '../components/Bars.astro';
+import { getPosts, postDate, postSection, postTitle, postUrl, SECTION_NAMES } from '../lib/posts';
+import { formatDate, formatMonth } from '../lib/format';
+import { publicExperiments } from '../data/experiments';
+import { readFileSync } from 'node:fs';
+
+const posts = await getPosts();
+const latest = posts.slice(0, 6);
+const releases = await getPosts('spectral');
+const lastRelease = releases.find((post) => post.data.version);
+const recordings = (await getPosts('piano')).filter((post) => post.data.recording);
+const notes = (await getPosts('notes')).slice(0, 3);
+
+// The version the plugins' update check announces.
+const { version } = JSON.parse(readFileSync('public/spectral_suite_publish.json', 'utf8'));
+
+const heights = [18, 30, 44, 62, 80, 94, 100, 88, 70, 58, 64, 76, 60, 42, 34, 40, 52, 46, 34, 26, 30, 38, 28, 20, 16, 22, 18, 12, 10, 14, 9, 6];
 ---
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Andrew Reeman</title>
-  </head>
-  <body>
-    <h1>Andrew Reeman</h1>
-    <p>The new site is being built.</p>
-  </body>
-</html>
+<Base>
+  <div class="wrap">
+    <section class="hero">
+      <div class="hero-text">
+        <p class="eyebrow">Software developer</p>
+        <h1 class="display headline">Audio plugins, piano, and things I make for fun.</h1>
+        <p class="lede">I'm Andrew Reeman, a software developer. This is where I publish Spectral Suite, post my piano recordings, and keep the toys and experiments I build along the way.</p>
+      </div>
+      <div class="hero-bars"><Bars heights={heights} baseline /></div>
+    </section>
+
+    <section aria-labelledby="sections-h" class="sections">
+      <h2 id="sections-h" class="visually-hidden">Sections</h2>
+      <ul class="card-grid">
+        <li>
+          <a class="card dark" href="/spectralsuite/">
+            <span class="eyebrow">Audio plugins</span>
+            <span class="card-title big">Spectral Suite</span>
+            <p>Free, open-source plugins that reshape sound in the frequency domain.</p>
+            <span class="foot">v{version}{lastRelease && ` · ${formatDate(postDate(lastRelease))}`}</span>
+          </a>
+        </li>
+        <li>
+          <a class="card" href="/piano/">
+            <span class="eyebrow">Recordings</span>
+            <span class="card-title big">Piano</span>
+            <p>Working through the Yamaha 50 Classics, one piece at a time.</p>
+            <span class="foot">{recordings.length} recordings</span>
+          </a>
+        </li>
+        <li>
+          <a class="card" href="/experiments/">
+            <span class="eyebrow">Made for fun</span>
+            <span class="card-title big">Toys and experiments</span>
+            <p>Simulations, sound toys, puzzles and explainers. Small things to play with.</p>
+            <span class="foot">{publicExperiments.length === 1 ? '1 to try' : `${publicExperiments.length} to try`}</span>
+          </a>
+        </li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="latest-h" class="split">
+      <div>
+        <h2 id="latest-h" class="section-title">Latest</h2>
+        <p class="section-note">Everything new, across every section.</p>
+        <a class="text-link" href="/feed.xml">
+          RSS feed
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 3a10 10 0 0 1 10 10M3 7.5A5.5 5.5 0 0 1 8.5 13"></path><circle cx="3.5" cy="12.5" r="1" fill="currentColor"></circle></svg>
+        </a>
+      </div>
+      <ol class="rows">
+        {latest.map((post) => (
+          <li>
+            <a href={postUrl(post)}>
+              <span class="when">{formatDate(postDate(post))}</span>
+              <span class="what">{postTitle(post)}</span>
+              <span class="tag">{SECTION_NAMES[postSection(post)]}</span>
+            </a>
+          </li>
+        ))}
+      </ol>
+    </section>
+
+    {notes.length > 0 && (
+      <section aria-labelledby="notes-h" class="split">
+        <div>
+          <h2 id="notes-h" class="section-title">Notes</h2>
+          <p class="section-note">Everything that isn't a release or a recording.</p>
+          <a class="text-link" href="/notes/">All notes</a>
+        </div>
+        <ul class="card-grid">
+          {notes.map((post) => (
+            <li>
+              <a class="card" href={postUrl(post)}>
+                <span class="foot first">{formatMonth(postDate(post))}</span>
+                <span class="note-title">{postTitle(post)}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+  </div>
+</Base>
+
+<style>
+  .hero {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 40px 48px;
+    padding: 88px 0 64px;
+  }
+
+  .hero-text {
+    flex: 999 1 560px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+
+  .headline {
+    font-size: clamp(40px, 6vw, 64px);
+    max-width: 15ch;
+  }
+
+  .hero-bars {
+    flex: 1 1 280px;
+  }
+
+  @media (max-width: 600px) {
+    .hero {
+      padding-top: 48px;
+    }
+
+    .hero-bars :global(.bars) {
+      height: 72px !important;
+    }
+  }
+
+  .sections {
+    padding-bottom: 80px;
+  }
+
+  .sections .card {
+    min-height: 260px;
+    padding: 28px;
+  }
+
+  .card-title.big {
+    font-size: 28px;
+  }
+
+  .note-title {
+    font-weight: 500;
+  }
+
+  .foot.first {
+    margin-top: 0;
+  }
+</style>

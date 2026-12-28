@@ -1,0 +1,38 @@
+---
+// Filter buttons for a list whose items carry data-filter="<value>".
+// Everything shows until JavaScript runs, so the list works without it.
+interface Props {
+  label: string; // accessible name for the button group, e.g. "Filter by composer"
+  options: string[];
+  target: string; // id of the list to filter
+}
+const { label, options, target } = Astro.props;
+---
+<filter-list data-target={target}>
+  <div class="chips" role="group" aria-label={label} hidden>
+    <button type="button" aria-pressed="true" data-value="">All</button>
+    {options.map((option) => <button type="button" aria-pressed="false" data-value={option}>{option}</button>)}
+  </div>
+</filter-list>
+
+<script>
+  class FilterList extends HTMLElement {
+    connectedCallback() {
+      const group = this.querySelector<HTMLElement>('.chips');
+      const list = document.getElementById(this.dataset.target ?? '');
+      if (!group || !list) return;
+      group.hidden = false;
+      const buttons = [...group.querySelectorAll<HTMLButtonElement>('button')];
+      for (const button of buttons) {
+        button.addEventListener('click', () => {
+          const value = button.dataset.value ?? '';
+          for (const b of buttons) b.setAttribute('aria-pressed', String(b === button));
+          for (const item of list.querySelectorAll<HTMLElement>('[data-filter]')) {
+            item.hidden = value !== '' && item.dataset.filter !== value;
+          }
+        });
+      }
+    }
+  }
+  customElements.define('filter-list', FilterList);
+</script>

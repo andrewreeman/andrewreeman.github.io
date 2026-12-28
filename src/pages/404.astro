@@ -1,0 +1,23 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base title="Page not found">
+  <div class="wrap">
+    <section class="page-hero lost">
+      <p class="eyebrow">404</p>
+      <h1 class="display">This page isn't here.</h1>
+      <p class="lede">It may have moved when the site was rebuilt. Try the <a href="/">home page</a>, or one of the sections above.</p>
+    </section>
+  </div>
+</Base>
+
+<style>
+  .lost {
+    padding-bottom: 120px;
+  }
+
+  .lost a {
+    color: var(--accent);
+    text-decoration: underline;
+  }
+</style>

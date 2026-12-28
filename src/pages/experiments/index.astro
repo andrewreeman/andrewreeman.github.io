@@ -1,0 +1,72 @@
+---
+import Base from '../../layouts/Base.astro';
+import FilterList from '../../components/FilterList.astro';
+import { publicExperiments } from '../../data/experiments';
+
+const kinds = [...new Set(publicExperiments.map((e) => e.kind))];
+---
+<Base title="Toys and experiments" description="Small things Andrew Reeman made for fun: simulations, sound toys, puzzles and explainers.">
+  <div class="wrap">
+    <section class="page-hero">
+      <p class="eyebrow">Made for fun</p>
+      <h1 class="display">Toys and experiments</h1>
+      <p class="lede">Small things made for fun, many of them built with Claude. Most run in the browser.</p>
+    </section>
+
+    <section aria-labelledby="list-h" class="list">
+      <div class="heading-row">
+        <h2 id="list-h" class="visually-hidden">All experiments</h2>
+        {kinds.length > 1 && <FilterList label="Filter experiments" options={kinds} target="experiments" />}
+      </div>
+      <ul class="card-grid" id="experiments">
+        {publicExperiments.map((e) => (
+          <li data-filter={e.kind}>
+            <div class="card">
+              <span class="eyebrow">{e.kind}</span>
+              <h3><a href={e.url}>{e.name}</a></h3>
+              <p>{e.description}</p>
+              {e.parts && (
+                <ul class="parts">
+                  {e.parts.map((part) => <li><a href={part.url}>{part.name}</a></li>)}
+                </ul>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  </div>
+</Base>
+
+<style>
+  .list {
+    padding-bottom: 96px;
+  }
+
+  .heading-row {
+    margin-bottom: 20px;
+  }
+
+  .card h3 a:hover {
+    color: var(--accent);
+  }
+
+  .card-grid {
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  }
+
+  .parts {
+    margin: 4px 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 15px;
+  }
+
+  .parts a {
+    display: block;
+    padding: 8px 0;
+    border-top: 1px solid var(--line);
+    font-weight: 500;
+    color: var(--accent);
+  }
+</style>

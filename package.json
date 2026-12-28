@@ -9,9 +9,16 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "check-urls": "node scripts/check-urls.mjs"
+    "check-urls": "node scripts/check-urls.mjs",
+    "check": "astro check"
   },
   "devDependencies": {
-    "astro": "^7.5.3"
+    "@astrojs/check": "^0.9.12",
+    "@types/node": "^22.20.8",
+    "astro": "^7.5.3",
+    "typescript": "^6.0.3"
+  },
+  "dependencies": {
+    "@astrojs/rss": "^4.0.20"
   }
 }
