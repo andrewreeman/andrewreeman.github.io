@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Euclid's drum machine</title>
+<meta name="description" content="A 73-second percussion track where every part is a Euclidean rhythm, with every sound synthesised from sines, squares and noise.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0f14);--ink:light-dark(#15171d,#eceef4);--mute:light-dark(#5d6371,#9aa1b2);--line:light-dark(#dfe2e8,#272b36);--panel:light-dark(#f3f4f7,#161922)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif}
+main{max-width:900px;margin:0 auto;padding:22px 20px 48px}
+h1{font:400 clamp(38px,6vw,52px)/1.05 "Instrument Serif",Georgia,serif;margin:0 0 8px}
+p{max-width:68ch}
+.lede{color:var(--mute);margin:0 0 20px}
+audio{width:100%;margin:8px 0 20px}
+img{width:100%;height:auto;border-radius:12px;border:1px solid var(--line)}
+table{border-collapse:collapse;width:100%;margin:12px 0 20px;font-size:15px}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mute);font-weight:500}
+td:first-child{white-space:nowrap;font-variant-numeric:tabular-nums}
+code{font-size:.92em}
+h2{font:400 28px/1.2 "Instrument Serif",Georgia,serif;margin:28px 0 6px}
+</style>
+<script src="/experiments/back-link.js" defer></script>
+</head>
+<body>
+<main>
+<h1>Euclid's drum machine</h1>
+<p class="lede">A 73-second percussion track at 124 bpm where every part is a Euclidean rhythm, and every sound is synthesised from sines, squares and noise.</p>
+
+<audio controls preload="metadata" src="euclid.m4a"></audio>
+
+<p>A Euclidean rhythm, E(k, n), spreads k hits as evenly as possible over n steps. Godfried Toussaint noticed in 2005 that this one rule produces a surprising number of traditional rhythms: E(3,8) is the Cuban tresillo, E(5,8) the cinquillo, E(7,12) a West African bell pattern and E(7,16) a samba figure. The algorithm is Bjorklund's, from neutron-source timing at Oak Ridge, and it turns out to be Euclid's greatest-common-divisor algorithm written as a sequencer.</p>
+
+<h2>How the track unfolds</h2>
+<table>
+<thead><tr><th>Bars</th><th>Section</th><th>What happens</th></tr></thead>
+<tbody>
+<tr><td>0–3</td><td>Tresillo</td><td>Cowbell E(3,8) alone, then hats E(5,8)</td></tr>
+<tr><td>4–11</td><td>Floor, bass</td><td>Kick E(4,16), snare E(2,16) shifted a beat, bass E(5,16)</td></tr>
+<tr><td>12–19</td><td>Twelves</td><td>Clap E(5,12) and bell E(7,12) cycle every 12 steps against the 16-step bar, so they drift and realign every 3 bars</td></tr>
+<tr><td>20–23</td><td>Turning</td><td>The kick becomes E(5,16) and rotates one step each bar</td></tr>
+<tr><td>24–27</td><td>Riser</td><td>The drums drop out; the hats climb from E(1,16) to E(16,16), one step per quarter bar, over bell E(5,13) and cowbell E(3,7)</td></tr>
+<tr><td>28–35</td><td>Everything</td><td>All of it, with bass E(7,16), hats E(11,16) and a ghost snare E(3,16)</td></tr>
+<tr><td>36</td><td>End</td><td>One kick, open hat, bell</td></tr>
+</tbody>
+</table>
+
+<h2>The patterns and the sound</h2>
+<img src="euclid.png" alt="Each part's rhythm drawn as a necklace of steps with its hits marked, above a spectrogram of the whole track." loading="lazy">
+
+<h2>The sounds</h2>
+<p>The kick is a sine swept from 157 to 47 Hz. The hats are six detuned square waves through band-pass and high-pass filters. The clap is three noise bursts and a tail, the bass an additive saw with a plucky brightness envelope, and the bell two-operator FM at a 3.5 ratio. Every part reads its pattern from one global step counter, so the 12- and 13-step patterns drift against the bar without any extra code.</p>
+</main>
+</body>
+</html>

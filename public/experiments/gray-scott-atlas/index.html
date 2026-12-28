@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gray–Scott atlas</title>
+<meta name="claude:search" content="An interactive map of the Gray–Scott reaction–diffusion model, where one live simulation sweeps both parameters across the screen so every pattern type appears at once. Click anywhere on the map to grow that point's pattern in a separate dish and read which of Pearson's Greek-letter classes it belongs to. Dark plum ground with glowing coral and gold chemistry, like a petri-dish atlas of Turing patterns.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4ece4,#150e13);--panel:light-dark(#e9ddd2,#21161d);--ink:light-dark(#1d1218,#f1e7dc);--dim:light-dark(#6b5560,#b3a1a8);--acc:light-dark(#c8361a,#ff6a45);--line:light-dark(#d4c3b8,#3a2a33)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Instrument Serif",Georgia,serif;font-weight:400;line-height:1.05;margin:0}
+h1{font-size:clamp(34px,5vw,52px)}
+h2{font-size:32px;margin-bottom:12px}
+header,main,section,footer{max-width:1240px;margin:0 auto;padding:0 20px}
+header{padding-top:28px;padding-bottom:16px;display:flex;flex-wrap:wrap;gap:8px 32px;align-items:end}
+header p{margin:0;max-width:62ch;color:var(--dim)}
+main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}}
+figure{margin:0}
+.dish{position:relative;aspect-ratio:1;background:#150e13;border-radius:6px;overflow:hidden;touch-action:none}
+.dish canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#atlas{cursor:crosshair}
+figcaption{font-size:14px;color:var(--dim);margin-top:6px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.side{display:grid;gap:14px}
+.info{background:var(--panel);border-radius:6px;padding:16px 18px}
+.info b{font-family:"Instrument Serif",Georgia,serif;font-weight:400;font-size:34px;line-height:1;color:var(--acc)}
+.info .nm{font-size:22px;font-family:"Instrument Serif",Georgia,serif;margin-left:8px}
+.info p{margin:8px 0 0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+label{font-size:14px;color:var(--dim);display:flex;gap:6px;align-items:center}
+input[type=number]{font:16px "IBM Plex Sans",sans-serif;width:6.2em;padding:8px;border-radius:5px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+input[type=range]{accent-color:var(--acc);width:120px}
+button{font:600 15px "IBM Plex Sans",sans-serif;min-height:44px;padding:0 14px;border-radius:5px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--acc)}
+button:focus-visible,input:focus-visible,.cls:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+section{margin-top:44px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.cls{all:unset;box-sizing:border-box;display:block;background:var(--panel);border-radius:6px;padding:12px 14px;cursor:pointer;border:1px solid transparent}
+.cls:hover,.cls.sel{border-color:var(--acc)}
+.cls .g{font-family:"Instrument Serif",Georgia,serif;font-size:28px;color:var(--acc);line-height:1}
+.cls .t{font-weight:600;margin-left:6px}
+.cls .fk{float:right;font-size:13px;color:var(--dim);margin-top:6px}
+.cls p{margin:6px 0 0;font-size:15px}
+.cls small{color:var(--dim);font-size:13px}
+.prose{max-width:70ch}
+.prose p{margin:0 0 12px}
+footer{margin-top:40px;padding-bottom:40px;font-size:14px;color:var(--dim)}
+a{color:var(--acc)}
+#err{display:none;padding:20px;background:var(--panel);border-radius:6px;margin:0 20px}
+</style>
+<script src="/experiments/back-link.js" defer></script>
+</head>
+<body>
+<header>
+  <h1>Gray–Scott atlas</h1>
+  <p>Two chemicals, one reaction, two numbers to turn: feed rate <i>F</i> and kill rate <i>k</i>. The map is a single live simulation in which <i>F</i> rises up the screen and <i>k</i> rises to the right, so every kind of pattern grows side by side. Click anywhere to grow that exact point on its own in the dish.</p>
+</header>
+<div id="err">This page needs WebGL2 with float render targets, which this browser doesn't offer.</div>
+<main>
+  <figure>
+    <div class="dish" id="atlasWrap"><canvas id="atlas" width="768" height="768"></canvas><canvas id="over" aria-label="Parameter map: click to choose F and k"></canvas></div>
+    <figcaption><span>The map. <i>k</i> 0.030 → 0.070 across, <i>F</i> 0 → 0.090 up. Solid line: saddle-node edge. Dashed: Hopf line.</span><span id="hover">&nbsp;</span></figcaption>
+  </figure>
+  <div class="side">
+    <figure>
+      <div class="dish"><canvas id="dish" width="256" height="256" aria-label="Single-parameter dish; drag to add or erase chemical"></canvas></div>
+      <figcaption><span>The dish: Pearson's 256 × 256 grid, wrapping at the edges. Drag to add or erase chemical.</span><span id="steps">0 steps</span></figcaption>
+    </figure>
+    <div class="info" id="info"></div>
+    <div class="row">
+      <label>F <input type="number" id="inF" step="0.001" min="0" max="0.12"></label>
+      <label>k <input type="number" id="inK" step="0.0005" min="0.02" max="0.08"></label>
+      <button id="go">Grow</button>
+    </div>
+    <div class="row">
+      <button id="seed">Seed: one square</button>
+      <button id="restart">Restart dish</button>
+      <button id="brush">Brush: add</button>
+    </div>
+    <div class="row">
+      <button id="pause">Pause</button>
+      <button id="reAtlas">Reseed map</button>
+      <button id="labels" class="on">Labels</button>
+      <label>Speed <input type="range" id="speed" min="1" max="64" value="24"></label>
+    </div>
+  </div>
+</main>
+
+<section>
+  <h2>The catalogue</h2>
+  <div class="grid" id="grid"></div>
+  <p style="font-size:14px;color:var(--dim)">Coordinates are one representative point per class from Munafo's catalogue. On the map, neighbouring patterns spill into each other, so the borders are softer than in a dish of their own.</p>
+</section>
+
+<section class="prose">
+  <h2>What's going on</h2>
+  <p>Chemical <i>U</i> is fed in everywhere at rate <i>F</i>. Wherever it meets <i>V</i>, the reaction <i>U</i> + 2<i>V</i> → 3<i>V</i> turns it into more <i>V</i>, and <i>V</i> is drained away at rate <i>F</i> + <i>k</i>. <i>U</i> spreads twice as fast as <i>V</i>. That's the whole model: ∂u/∂t = D<sub>u</sub>∇²u − uv² + F(1 − u) and ∂v/∂t = D<sub>v</sub>∇²v + uv² − (F + k)v. The bright colour shows <i>V</i>.</p>
+  <p>The two lines come straight from the algebra. To the right of the solid line, the only steady state is "all <i>U</i>, no <i>V</i>", so any patch of <i>V</i> starves unless it can organise itself into spots or stripes. Below the dashed line, the mixed steady state starts to oscillate. Nearly all the interesting behaviour sits in the thin crescent along those edges, which is why such a small slice of the plane is worth a map.</p>
+  <p>John Pearson ran 256 × 256 dishes for 200,000 steps each and gave the patterns he found Greek letters (α to μ). Robert Munafo later mapped the plane far more finely, corrected a few of Pearson's labels and added new classes (ν, ξ, π and others). The dish here uses Pearson's settings: the same grid, the same diffusion rates, a seeded square in the middle and ±1% noise.</p>
+</section>
+
+<footer>Sources: J. E. Pearson, "Complex Patterns in a Simple System", <i>Science</i> 261 (1993), <a href="https://arxiv.org/abs/patt-sol/9304003">arXiv:patt-sol/9304003</a>. R. Munafo, <a href="http://www.mrob.com/pub/comp/xmorphia/pearson-classes.html">Xmorphia: Pearson's classification, extended</a>. The class descriptions here are my own summaries.</footer>
+
+<script>
+{
+const DU=0.2097, DV=0.1048;           // Pearson: Du=2e-5, Dv=1e-5, dx=2.5/256, dt=1
+const K0=0.03,K1=0.07,F0=0,F1=0.09;
+const CL=[
+ {g:'α',n:'alpha',F:0.010,k:0.047,d:'Seething chaos. Spiral fragments keep forming and colliding but never grow into whole spirals.'},
+ {g:'β',n:'beta',F:0.014,k:0.039,d:'Turbulent blotches of reacted and unreacted chemical that open, refill and wander.'},
+ {g:'γ',n:'gamma',F:0.022,k:0.051,d:'Worm-like stripes that branch, overcrowd and die back, never quite settling.'},
+ {g:'δ',n:'delta',F:0.042,k:0.059,d:'A true Turing pattern: a honeycomb of holes, sometimes with stripes, that freezes in place.'},
+ {g:'ε',n:'epsilon',F:0.018,k:0.055,d:'Spots that split like dividing cells, overcrowd, die off in patches and divide again.'},
+ {g:'ζ',n:'zeta',F:0.022,k:0.061,d:'Epsilon\'s calmer cousin: rounder, longer-lived spots, smaller die-offs, a faint pulse.'},
+ {g:'η',n:'eta',F:0.034,k:0.063,d:'A slowly settling mix of stripes, spots and short worms.'},
+ {g:'θ',n:'theta',F:0.030,k:0.057,d:'Holes swell into rings, then join into a network of looping, branching channels.'},
+ {g:'ι',n:'iota',F:0.046,k:0.0594,d:'Lone holes that drift and jostle like molecules. A single one on its own doesn\'t last.'},
+ {g:'κ',n:'kappa',F:0.050,k:0.063,d:'Stripes that widen and meander into coral and hedge-maze labyrinths.'},
+ {g:'λ',n:'lambda',F:0.034,k:0.065,d:'Spots that divide again and again, then pack into a still hexagonal lattice.'},
+ {g:'μ',n:'mu',F:0.058,k:0.065,d:'Worms that grow from both ends and line up into parallel stripes beside a few idle spots.'},
+ {g:'ν',n:'nu',F:0.054,k:0.067,m:1,d:'A few spots that never divide and just drift apart, very slowly.'},
+ {g:'ξ',n:'xi',F:0.014,k:0.047,m:1,d:'Big, lasting rotating spirals, like the Belousov–Zhabotinsky reaction. To make one, erase a cut across a travelling wave: the broken ends can curl into spirals.'},
+ {g:'π',n:'pi',F:0.062,k:0.061,m:1,d:'Spots, loops and stripes that move and spin, with forces between them that flip between attract and repel.'},
+];
+const $=id=>document.getElementById(id);
+
+const VS=`#version 300 es
+out vec2 uv;void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);uv=p;gl_Position=vec4(p*2.-1.,0,1);}`;
+const STEP=`#version 300 es
+precision highp float;in vec2 uv;out vec4 o;uniform sampler2D s;uniform vec2 fk;uniform int atlas;uniform vec4 R;
+void main(){ivec2 z=textureSize(s,0);ivec2 p=ivec2(gl_FragCoord.xy);vec2 c=texelFetch(s,p,0).xy;
+ivec2 a,b,d,e;
+if(atlas==1){a=ivec2(max(p.x-1,0),p.y);b=ivec2(min(p.x+1,z.x-1),p.y);d=ivec2(p.x,max(p.y-1,0));e=ivec2(p.x,min(p.y+1,z.y-1));}
+else{a=ivec2((p.x-1+z.x)%z.x,p.y);b=ivec2((p.x+1)%z.x,p.y);d=ivec2(p.x,(p.y-1+z.y)%z.y);e=ivec2(p.x,(p.y+1)%z.y);}
+vec2 l=texelFetch(s,a,0).xy+texelFetch(s,b,0).xy+texelFetch(s,d,0).xy+texelFetch(s,e,0).xy-4.*c;
+float F=fk.x,k=fk.y;if(atlas==1){k=mix(R.x,R.y,uv.x);F=mix(R.z,R.w,uv.y);}
+float r=c.x*c.y*c.y;
+o=vec4(clamp(c.x+${DU}*l.x-r+F*(1.-c.x),0.,1.),clamp(c.y+${DV}*l.y+r-(F+k)*c.y,0.,1.),0,1);}`;
+const BRUSH=`#version 300 es
+precision highp float;out vec4 o;uniform sampler2D s;uniform vec3 b;uniform float e;
+void main(){ivec2 p=ivec2(gl_FragCoord.xy);vec4 c=texelFetch(s,p,0);ivec2 z=textureSize(s,0);
+vec2 d=abs(gl_FragCoord.xy-b.xy);d=min(d,vec2(z)-d);
+o=length(d)<b.z?(e>.5?vec4(1,0,0,1):vec4(.5,.25,0,1)):c;}`;
+const SHOW=`#version 300 es
+precision highp float;in vec2 uv;out vec4 o;uniform sampler2D s;
+vec3 ramp(float t){
+vec3 c0=vec3(.082,.055,.075),c1=vec3(.36,.10,.23),c2=vec3(1.,.40,.26),c3=vec3(1.,.83,.52),c4=vec3(1.,.97,.9);
+return t<.25?mix(c0,c1,t*4.):t<.5?mix(c1,c2,(t-.25)*4.):t<.75?mix(c2,c3,(t-.5)*4.):mix(c3,c4,(t-.75)*4.);}
+void main(){vec2 c=texture(s,uv).xy;o=vec4(ramp(clamp(c.y*2.6+(1.-c.x)*.35,0.,1.)),1);}`;
+
+function Sim(cv,atlas){
+  const gl=cv.getContext('webgl2',{antialias:false});
+  if(!gl||!gl.getExtension('EXT_color_buffer_float')) throw 0;
+  const W=cv.width,H=cv.height;
+  const prog=fs=>{const p=gl.createProgram();for(const [t,src] of [[gl.VERTEX_SHADER,VS],[gl.FRAGMENT_SHADER,fs]]){const sh=gl.createShader(t);gl.shaderSource(sh,src);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(sh));gl.attachShader(p,sh);}gl.linkProgram(p);return p;};
+  const ps=prog(STEP),pb=prog(BRUSH),pv=prog(SHOW);
+  const U=(p,n)=>gl.getUniformLocation(p,n);
+  const tex=[],fb=[];
+  for(let i=0;i<2;i++){
+    const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,W,H,0,gl.RGBA,gl.FLOAT,null);
+    for(const [a,v] of [[gl.TEXTURE_MIN_FILTER,gl.NEAREST],[gl.TEXTURE_MAG_FILTER,gl.NEAREST],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,a,v);
+    const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);
+    tex.push(t);fb.push(f);
+  }
+  let cur=0;
+  const S={W,H,F:0.04,k:0.06,steps:0,
+    load(data){gl.bindTexture(gl.TEXTURE_2D,tex[cur]);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,W,H,0,gl.RGBA,gl.FLOAT,data);S.steps=0;},
+    pass(p){gl.bindFramebuffer(gl.FRAMEBUFFER,fb[1-cur]);gl.viewport(0,0,W,H);gl.bindTexture(gl.TEXTURE_2D,tex[cur]);gl.drawArrays(gl.TRIANGLES,0,3);cur=1-cur;},
+    step(n){gl.useProgram(ps);gl.uniform2f(U(ps,'fk'),S.F,S.k);gl.uniform1i(U(ps,'atlas'),atlas?1:0);gl.uniform4f(U(ps,'R'),K0,K1,F0,F1);for(let i=0;i<n;i++)S.pass(ps);S.steps+=n;},
+    brush(x,y,r,e){gl.useProgram(pb);gl.uniform3f(U(pb,'b'),x,y,r);gl.uniform1f(U(pb,'e'),e?1:0);S.pass(pb);},
+    show(){gl.useProgram(pv);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H);gl.bindTexture(gl.TEXTURE_2D,tex[cur]);gl.drawArrays(gl.TRIANGLES,0,3);}
+  };
+  return S;
+}
+
+// initial conditions
+function blank(W,H){const d=new Float32Array(W*H*4);for(let i=0;i<W*H;i++){d[i*4]=1;d[i*4+3]=1;}return d;}
+function square(d,W,cx,cy,r){for(let y=cy-r;y<cy+r;y++)for(let x=cx-r;x<cx+r;x++){const i=(y*W+x)*4;d[i]=0.5;d[i+1]=0.25;}}
+function noise(d){for(let i=0;i<d.length;i+=4){d[i]*=1+(Math.random()-.5)*.02;d[i+1]*=1+(Math.random()-.5)*.02;}}
+function pearson(W,H){const d=blank(W,H);square(d,W,W/2,H/2,10);noise(d);return d;}
+function scatter(W,H){const d=blank(W,H);for(let n=0;n<W*H/2400;n++){const r=3+Math.random()*5|0;square(d,W,r+Math.random()*(W-2*r)|0,r+Math.random()*(H-2*r)|0,r);}noise(d);return d;}
+
+let A,D;
+try{A=Sim($('atlas'),true);D=Sim($('dish'),false);}
+catch(e){$('err').style.display='block';}
+
+if(A){
+  const over=$('over'),ox=over.getContext('2d');
+  let sel={F:0.042,k:0.059},showLabels=true,running=true,scat=false;
+  const seedDish=()=>D.load(scat?scatter(D.W,D.H):pearson(D.W,D.H));
+  const toXY=(k,F,w,h)=>[(k-K0)/(K1-K0)*w,(1-(F-F0)/(F1-F0))*h];
+
+  // stability lines from the uniform steady states
+  const vBig=(F,k)=>{const q=F*F-4*F*(F+k)**2;return q<0?null:(F+Math.sqrt(q))/(2*(F+k));};
+  const SN=[],HO=[];
+  for(let F=0.0001;F<=F1;F+=0.0002){const k=Math.sqrt(F)/2-F;SN.push([k,F]);}
+  for(let k=K0;k<=K1;k+=0.0001){
+    let prev=null;
+    for(let F=0.00005;F<=F1;F+=0.00005){
+      const v=vBig(F,k);if(v===null){prev=null;continue;}
+      const tr=k-v*v, det=(F+k)*(v*v-F);
+      if(prev!==null&&Math.sign(tr)!==Math.sign(prev)&&det>0)HO.push([k,F]);
+      prev=tr;
+    }
+  }
+  HO.sort((a,b)=>a[0]-b[0]);
+
+  function nearest(F,k){let best=null,bd=1e9;for(const c of CL){const d=Math.hypot((c.F-F)/(F1-F0),(c.k-k)/(K1-K0));if(d<bd){bd=d;best=c;}}return bd<0.06?best:null;}
+
+  function draw(){
+    const dpr=devicePixelRatio||1,w=over.clientWidth,h=over.clientHeight;
+    over.width=w*dpr;over.height=h*dpr;ox.setTransform(dpr,0,0,dpr,0,0);ox.clearRect(0,0,w,h);
+    if(showLabels){
+      ox.strokeStyle='rgba(255,240,225,.75)';ox.lineWidth=1.5;
+      ox.beginPath();SN.forEach(([k,F],i)=>{const [x,y]=toXY(k,F,w,h);i?ox.lineTo(x,y):ox.moveTo(x,y);});ox.stroke();
+      ox.setLineDash([5,5]);ox.beginPath();let last=null;
+      for(const [k,F] of HO){const [x,y]=toXY(k,F,w,h);if(last&&Math.hypot(x-last[0],y-last[1])<12)ox.lineTo(x,y);else ox.moveTo(x,y);last=[x,y];}
+      ox.stroke();ox.setLineDash([]);
+      const fs=Math.max(15,w/34);ox.font=`${fs}px "Instrument Serif", Georgia, serif`;ox.textAlign='center';ox.textBaseline='middle';
+      for(const c of CL){const [x,y]=toXY(c.k,c.F,w,h);
+        ox.fillStyle='rgba(21,14,19,.72)';ox.beginPath();ox.arc(x,y,fs*.62,0,7);ox.fill();
+        ox.fillStyle='#fff0e2';ox.fillText(c.g,x,y+1);}
+      ox.font='12px "IBM Plex Sans", sans-serif';ox.fillStyle='rgba(255,240,225,.8)';ox.textAlign='left';ox.textBaseline='bottom';
+      for(let k=0.035;k<K1;k+=0.005){const [x]=toXY(k,0,w,h);ox.fillText(k.toFixed(3),x-14,h-4);}
+      ox.textBaseline='middle';
+      for(let F=0.01;F<F1;F+=0.01){const [,y]=toXY(0,F,w,h);ox.fillText(F.toFixed(2),5,y);}
+    }
+    const [x,y]=toXY(sel.k,sel.F,w,h);
+    ox.strokeStyle='#ff6a45';ox.lineWidth=2;ox.beginPath();ox.arc(x,y,9,0,7);ox.stroke();
+    ox.beginPath();ox.moveTo(x-16,y);ox.lineTo(x-10,y);ox.moveTo(x+10,y);ox.lineTo(x+16,y);ox.moveTo(x,y-16);ox.lineTo(x,y-10);ox.moveTo(x,y+10);ox.lineTo(x,y+16);ox.stroke();
+  }
+  const ro=new ResizeObserver(draw);ro.observe(over);
+
+  function info(){
+    const c=nearest(sel.F,sel.k);
+    $('info').innerHTML=c?`<b>${c.g}</b><span class="nm">${c.n}</span><p>${c.d}</p><p style="font-size:14px;color:var(--dim)">Nearest catalogued example: F ${c.F}, k ${c.k}${c.m?' (one of Munafo\'s additions)':' (one of Pearson\'s classes)'}.</p>`
+      :`<b>?</b><span class="nm">between classes</span><p>No catalogued example close to F ${sel.F.toFixed(4)}, k ${sel.k.toFixed(4)}. Out past the solid line every patch of <i>V</i> starves, and deep inside the crescent the dish just turns uniform.</p>`;
+    document.querySelectorAll('.cls').forEach(b=>b.classList.toggle('sel',b.dataset.n===(c&&c.n)));
+  }
+  function choose(F,k){
+    sel={F:Math.round(F*1e4)/1e4,k:Math.round(k*1e4)/1e4};
+    D.F=sel.F;D.k=sel.k;seedDish();
+    $('inF').value=sel.F;$('inK').value=sel.k;info();draw();
+  }
+
+  $('grid').innerHTML=CL.map(c=>`<button class="cls" data-n="${c.n}"><span class="g">${c.g}</span><span class="t">${c.n}</span><span class="fk">F ${c.F} · k ${c.k}</span><p>${c.d}</p>${c.m?'<small>Munafo\'s addition</small>':'<small>Pearson, 1993</small>'}</button>`).join('');
+  $('grid').addEventListener('click',e=>{const b=e.target.closest('.cls');if(!b)return;const c=CL.find(c=>c.n===b.dataset.n);choose(c.F,c.k);$('dish').scrollIntoView({behavior:'smooth',block:'nearest'});});
+
+  const at=e=>{const r=over.getBoundingClientRect();const u=(e.clientX-r.left)/r.width,v=(e.clientY-r.top)/r.height;return {k:K0+u*(K1-K0),F:F0+(1-v)*(F1-F0)};};
+  over.addEventListener('pointerdown',e=>{const p=at(e);choose(p.F,p.k);});
+  over.addEventListener('pointermove',e=>{const p=at(e);$('hover').textContent=`F ${p.F.toFixed(4)} · k ${p.k.toFixed(4)}`;});
+  over.addEventListener('pointerleave',()=>$('hover').innerHTML='&nbsp;');
+
+  let painting=false;const dish=$('dish');
+  const paint=e=>{const r=dish.getBoundingClientRect();D.brush((e.clientX-r.left)/r.width*D.W,(1-(e.clientY-r.top)/r.height)*D.H,erase?9:6,erase);};
+  let erase=false;
+  dish.addEventListener('pointerdown',e=>{painting=true;dish.setPointerCapture(e.pointerId);paint(e);});
+  dish.addEventListener('pointermove',e=>{if(painting)paint(e);});
+  dish.addEventListener('pointerup',()=>painting=false);
+
+  $('go').onclick=()=>{const F=+$('inF').value,k=+$('inK').value;if(isFinite(F)&&isFinite(k))choose(F,k);};
+  $('seed').onclick=()=>{scat=!scat;$('seed').textContent=scat?'Seed: scattered':'Seed: one square';seedDish();};
+  $('restart').onclick=seedDish;
+  $('brush').onclick=()=>{erase=!erase;$('brush').textContent=erase?'Brush: erase':'Brush: add';};
+  $('pause').onclick=()=>{running=!running;$('pause').textContent=running?'Pause':'Play';};
+  $('reAtlas').onclick=()=>A.load(scatter(A.W,A.H));
+  $('labels').onclick=()=>{showLabels=!showLabels;$('labels').classList.toggle('on',showLabels);draw();};
+
+  A.load(scatter(A.W,A.H));
+  A.step(3000);   // open mid-use: give the map a head start
+  choose(sel.F,sel.k);
+  const fmt=n=>n.toLocaleString();
+  (function frame(){
+    if(running){const n=+$('speed').value;A.step(n);D.step(n*2);}
+    A.show();D.show();$('steps').textContent=fmt(D.steps)+' steps';
+    requestAnimationFrame(frame);
+  })();
+}
+}
+</script>
+</body>
+</html>

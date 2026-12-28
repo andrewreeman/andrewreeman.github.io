@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>String garden</title>
+<meta name="claude:search" content="A garden of plucked strings at dusk that the wind plays, synthesised live with the Karplus–Strong algorithm. The strings drift out of tune and glide back into pure just-intonation chords, and because every chord is kept pure the whole garden slowly sinks in pitch, demonstrating the syntonic comma pump. Drag across the strings to strum them, and compare pure and equal-tempered tuning.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--sky:#151a33;--sky2:#2b2045;--soil:#0c0a0b;--ink:#f1ead6;--dim:#a9a3bf;--wire:#e8d9a8;--glow:#ffd27a;--hot:#ff7a59;--panel:#151a33;--line:#2c3157}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--panel);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+#stage{position:relative;height:min(64vh,620px);min-height:360px;background:linear-gradient(var(--sky),var(--sky2) 80%)}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
+#title{position:absolute;right:clamp(16px,3vw,32px);text-align:right;top:clamp(12px,2.5vw,24px);pointer-events:none}
+h1{margin:0;font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:800;letter-spacing:-.01em}
+#title p{margin:.3em 0 0 auto;color:var(--dim);max-width:30ch;font-size:15px}
+#start{position:absolute;inset:0;margin:auto;width:max-content;height:max-content;padding:16px 28px;border-radius:999px;border:0;background:var(--glow);color:#20170a;font:800 18px Figtree,sans-serif;cursor:pointer;box-shadow:0 0 40px #ffd27a66}
+#start:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--hot);outline-offset:3px}
+main{max-width:1240px;margin:0 auto;padding:20px clamp(16px,3vw,32px) 40px}
+#prog{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch}
+.chip{flex:1 1 120px;padding:10px 14px;border-radius:12px;background:#1d2342;border:2px solid transparent;transition:border-color .3s,background .3s}
+.chip b{font-size:22px;display:block;line-height:1.1}
+.chip span{color:var(--dim);font-size:14px}
+.chip.on{border-color:var(--glow);background:#29284a}
+#drift{flex:2 1 220px;padding:10px 14px;border-radius:12px;background:#241a35}
+#drift b{font-size:30px;line-height:1.1;display:block;color:var(--glow)}
+#drift{transition:background .4s}#drift.lift{background:#4a2f3a}#drift span{font-size:14px;color:var(--dim)}
+.row{display:flex;flex-wrap:wrap;gap:14px 28px;margin-top:22px;align-items:end}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button,.btn{min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:#1d2342;color:var(--ink);font:600 15px Figtree,sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--glow);color:#20170a;border-color:var(--glow)}
+label{display:grid;gap:2px;font-size:14px;color:var(--dim);flex:1 1 150px}
+input[type=range]{width:100%;height:44px;accent-color:var(--glow)}
+.grp{font-size:14px;color:var(--dim);margin-bottom:6px}
+#tension{margin-top:22px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;font-size:14px;color:var(--dim)}
+#tbar{height:10px;border-radius:5px;background:#232848;overflow:hidden}
+#tbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--glow),var(--hot));transition:width .2s}
+#tval{font-variant-numeric:tabular-nums;color:var(--ink);min-width:6ch;text-align:end}
+section{margin-top:34px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px 40px}
+h2{font-size:20px;margin:0 0 6px}
+section p{margin:0;color:#d6d0e6;max-width:68ch}
+@media (prefers-reduced-motion:reduce){.chip,#tbar i,#drift{transition:none}}
+</style>
+<script src="/experiments/back-link.js" defer></script>
+</head>
+<body>
+<div id="stage">
+  <canvas id="cv" aria-label="Strings rising from the soil. Drag across them to strum."></canvas>
+  <div id="title"><h1>String garden</h1><p>The wind plucks them. They wander off pitch, then lean back into pure chords. Drag across to strum.</p></div>
+  <button id="start">Start listening</button>
+</div>
+<main>
+  <div id="prog"></div>
+  <div id="tension"><span>Out of tune, on average</span><div id="tbar"><i></i></div><span id="tval">0.0¢</span></div>
+  <div class="row">
+    <div><div class="grp">Tuning</div><div class="seg" id="modes"></div></div>
+    <button class="btn" id="strum">Strum all</button>
+    <button class="btn" id="mute">Pause sound</button>
+  </div>
+  <div class="row">
+    <label>Wind <input type="range" id="wind" min="0" max="1" step="0.01" value="0.55"></label>
+    <label>Wander <input type="range" id="wander" min="0" max="1" step="0.01" value="0.4"></label>
+    <label>Glide time <input type="range" id="glide" min="0.2" max="4" step="0.05" value="1.4"></label>
+    <label>Bar length <input type="range" id="bar" min="3" max="16" step="0.5" value="7"></label>
+  </div>
+  <section>
+    <div><h2>How a string is made</h2><p>Each string is a Karplus–Strong loop: a burst of noise goes round a short delay line, and every lap it passes through a gentle two-sample average. The highs die first, so the noise turns into a plucked tone within a few milliseconds. The pitch is the length of the loop. The delay is read at fractional positions, so a string can glide smoothly between pitches while it rings.</p></div>
+    <div><h2>Why the garden sinks</h2><p>The wind plays I, vi, ii, V and back to I. In pure tuning each new chord keeps its shared notes exactly where they were, and the rest settle into pure 5:4 and 3:2 ratios. Follow that chain round once and C comes back 81:80 lower, about 21.5 cents flat: the syntonic comma. Equal temperament ends that drift by putting every chord slightly out of tune. "Pure, anchored" keeps the chords pure and has the garden pull itself back up the comma at each I.</p></div>
+  </section>
+</main>
+<script>
+{
+const N=12, BASE=65.406, HOMES=[...Array(N)].map((_,i)=>i*3400/(N-1));
+const NAMES=['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
+const P5=701.955,M3=386.314,m3=315.641,P4=498.045,H7=968.826;
+const MODES={
+  drift:{label:'Pure, drifting',steps:[P4,-m3,P4,P4],tones:{maj:[0,M3,P5],min:[0,m3,P5],dom:[0,M3,P5,H7]}},
+  anchor:{label:'Pure, anchored',steps:[P4,-m3,P4,P4],tones:{maj:[0,M3,P5],min:[0,m3,P5],dom:[0,M3,P5,H7]}},
+  et:{label:'Equal tempered',steps:[500,-300,500,500],tones:{maj:[0,400,700],min:[0,300,700],dom:[0,400,700,1000]}}
+};
+const PROG=[{n:'I',q:'maj'},{n:'vi',q:'min'},{n:'ii',q:'min'},{n:'V',q:'dom'}];
+const $=id=>document.getElementById(id);
+const P={wind:.55,wander:.4,glide:1.4,bar:7,mode:'drift'};
+for(const k of ['wind','wander','glide','bar']){const el=$(k);el.addEventListener('input',()=>P[k]=+el.value);}
+
+let ac=null,sr=48000,node=null,out=null,muted=false;
+let chord=0,chordT=0,root=0,laps=0,sunk=0,lastI=0;
+// anchored mode: the I arrives flat, settles, gets a soft strum, then every string slides up the comma together
+let lift=null,lifting=0;
+const MASK=4095;
+const S=HOMES.map((h,i)=>({i,home:h,p:h+(Math.random()-.5)*80,t:h,tau:.7+Math.random()*.7,buf:new Float32Array(MASK+1),w:0,D:0,prev:0,ex:null,ei:0,amp:0,beta:.25,pan:-.7+1.4*i/(N-1),x:(i+.5)/N}));
+const gusts=[];
+
+const freq=c=>BASE*Math.pow(2,c/1200);
+function signedFold(c){c=((c%1200)+1200)%1200;return c>600?c-1200:c}
+function noteName(c){const pc=((c%1200)+1200)%1200,k=Math.round(pc/100)%12,off=pc-Math.round(pc/100)*100;return [NAMES[k],off]}
+function retarget(){
+  const m=MODES[P.mode],tones=m.tones[PROG[chord].q];
+  for(const s of S){let best=1e9,bt=s.home;
+    for(const t of tones){const o=Math.round((s.home-root-t)/1200);for(let j=o-1;j<=o+1;j++){const c=root+t+j*1200,d=Math.abs(c-s.home);if(d<best){best=d;bt=c}}}
+    s.t=bt}
+}
+function doLift(){
+  const up=Math.round(root/1200)*1200-root;root+=up;lastI=root;lift=null;lifting=Math.min(2.5*P.glide,P.bar-chordT-.1);
+  for(const s of S)s.t+=up;renderProg();
+}
+function advance(){
+  if(lift){doLift();lifting=0}
+  chord=(chord+1)%4;root+=MODES[P.mode].steps[chord];
+  if(chord===0){laps++;sunk+=root-lastI-1200;root-=Math.round(root/1200)*1200;lastI=root; // keep I's root within half an octave of C2
+    if(P.mode==='anchor'&&Math.abs(root)>.01)lift={strum:P.bar*.55,go:P.bar*.55+.5}}
+  retarget();
+  // the bar's first beat: pluck a low string that is heading for the root, before it has arrived
+  const r=S.filter(s=>s.home<1500&&Math.abs(signedFold(s.t-root))<1);
+  if(r.length)pluck(r[0],.55,.2);
+  renderProg();
+}
+function setMode(m){
+  // find this lap's I, re-anchor it if the new mode needs that, then rebuild the root of the current chord
+  let rI=root;for(let k=chord;k>0;k--)rI-=MODES[P.mode].steps[k];
+  P.mode=m;if(m!=='drift')rI=Math.round(rI/1200)*1200;
+  root=rI;for(let k=1;k<=chord;k++)root+=MODES[m].steps[k];
+  lift=null;lifting=0;laps=0;sunk=0;lastI=rI;retarget();renderModes();renderProg();
+}
+
+function pluck(s,vel=.6,beta=.25){
+  const Pn=Math.max(8,Math.round(sr/freq(s.p))),e=new Float32Array(Pn),k=Math.max(1,Math.round(beta*Pn));
+  const a=.15+.6*(1-vel);let lp=0,mean=0;const raw=new Float32Array(Pn);
+  for(let n=0;n<Pn;n++){lp=lp*a+(Math.random()*2-1)*(1-a);raw[n]=lp;mean+=lp}
+  mean/=Pn;for(let n=0;n<Pn;n++)e[n]=(raw[n]-mean)-(n>=k?raw[n-k]-mean:0);
+  let pk=0;for(const v of e)pk=Math.max(pk,Math.abs(v));
+  const g=vel*.9/(pk||1);for(let n=0;n<Pn;n++)e[n]*=g;
+  s.ex=e;s.ei=0;s.beta=beta;s.amp=Math.max(s.amp,vel);
+}
+function gauss(){return Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(6.2832*Math.random())}
+
+function update(dt){
+  chordT+=dt;if(chordT>=P.bar){chordT=0;advance()}
+  if(lift&&lift.strum!==null&&chordT>=lift.strum){lift.strum=null;strumAll(.5)}
+  if(lift&&chordT>=lift.go)doLift();
+  if(lifting>0){lifting-=dt;if(lifting<=0)renderProg()}
+  // during the lift every string shares one glide time and wanders less, so it moves as one chord
+  const together=lifting>0;
+  for(const s of S){
+    s.p+=(s.t-s.p)*(1-Math.exp(-dt/((together?.9:s.tau)*P.glide)));
+    s.p+=P.wander*(together?2:9)*gauss()*Math.sqrt(dt);
+    if(!together&&Math.random()<P.wander*dt*.04)s.p+=(Math.random()<.5?-1:1)*(15+45*Math.random())*P.wander;
+  }
+  if(Math.random()<P.wind*dt*.45)gusts.push({x:Math.random()<.5?-.05:1.05,v:(.18+.3*Math.random()),str:.3+.7*Math.random(),seed:Math.random()*1e4,life:0});
+  for(let j=gusts.length-1;j>=0;j--){const g=gusts[j],dir=g.x0===undefined?(g.x0=g.x,g.x<.5?1:-1):(g.x0<.5?1:-1);
+    const x0=g.x;g.x+=dir*g.v*dt;g.life+=dt;
+    for(const s of S){if((s.x-x0)*(s.x-g.x)<=0&&Math.random()<.3+.6*g.str*P.wind)pluck(s,.2+.5*g.str*Math.random(),.12+.33*Math.random())}
+    if(g.x<-.1||g.x>1.1)gusts.splice(j,1)}
+}
+
+function hermite(b,pos){
+  const i=Math.floor(pos),f=pos-i,xm=b[(i-1)&MASK],x0=b[i&MASK],x1=b[(i+1)&MASK],x2=b[(i+2)&MASK];
+  const c1=.5*(x1-xm),c2=xm-2.5*x0+2*x1-.5*x2,c3=.5*(x2-xm)+1.5*(x0-x1);
+  return ((c3*f+c2)*f+c1)*f+x0;
+}
+// one block of audio for every string, mixed into L and R
+function render(L,R){
+  const n=L.length;L.fill(0);R.fill(0);update(n/sr);
+  for(const s of S){
+    const f=freq(s.p),D1=sr/f-.5,D0=s.D||D1;s.D=D1;
+    const t60=7*Math.pow(65/f,.4),g=Math.pow(10,-3/(t60*f));
+    const gl=Math.cos((s.pan+1)*Math.PI/4)*.11,gr=Math.sin((s.pan+1)*Math.PI/4)*.11;
+    const b=s.buf;let w=s.w,prev=s.prev,pk=0;
+    for(let i=0;i<n;i++){
+      const D=D0+(D1-D0)*i/n,y=hermite(b,w-D+MASK+1);
+      let v=g*.5*(y+prev);prev=y;
+      if(s.ex){v+=s.ex[s.ei++];if(s.ei>=s.ex.length)s.ex=null}
+      b[w]=v;w=(w+1)&MASK;
+      L[i]+=v*gl;R[i]+=v*gr;const a=v<0?-v:v;if(a>pk)pk=a;
+    }
+    s.w=w;s.prev=prev;s.amp=Math.max(pk,s.amp*Math.exp(-n/sr*4));
+  }
+}
+
+function impulse(sec){const len=Math.round(sec*sr),b=ac.createBuffer(2,len,sr);
+  for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3.2)}return b}
+function startAudio(){
+  ac=new (window.AudioContext||window.webkitAudioContext)();sr=ac.sampleRate;
+  for(const s of S)s.D=0;
+  node=ac.createScriptProcessor(2048,0,2);
+  node.onaudioprocess=e=>render(e.outputBuffer.getChannelData(0),e.outputBuffer.getChannelData(1));
+  const comp=ac.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=4;
+  const rev=ac.createConvolver();rev.buffer=impulse(3.6);const wet=ac.createGain();wet.gain.value=.32;
+  out=ac.createGain();out.gain.value=1;
+  node.connect(comp);node.connect(rev);rev.connect(wet);wet.connect(comp);comp.connect(out);out.connect(ac.destination);
+  retarget();renderProg();strumAll(.5);
+}
+$('start').addEventListener('click',async()=>{try{if(!ac)startAudio();await ac.resume();$('start').remove()}catch(err){$('start').textContent='Sound could not start'}});
+$('mute').addEventListener('click',async()=>{if(!ac)return;muted=!muted;muted?await ac.suspend():await ac.resume();$('mute').textContent=muted?'Resume sound':'Pause sound'});
+function strumAll(vel=.6){S.forEach((s,i)=>setTimeout(()=>pluck(s,vel,.2+.1*Math.random()),i*45))}
+$('strum').addEventListener('click',()=>{if(ac)strumAll(.65)});
+
+function renderModes(){$('modes').innerHTML=Object.entries(MODES).map(([k,m])=>`<button data-m="${k}" aria-pressed="${P.mode===k}">${m.label}</button>`).join('')}
+$('modes').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.m)});
+function fmtC(c){const r=Math.round(c*10)/10;return (r>0?'+':r<0?'−':'±')+Math.abs(r).toFixed(1)+'¢'}
+function renderProg(){
+  const m=MODES[P.mode];let r=root;const roots=[];
+  // reconstruct the four roots of the current lap from the current chord backwards
+  for(let k=chord;k>=0;k--){roots[k]=r;r-=m.steps[k]}
+  for(let k=chord+1;k<4;k++){roots[k]=roots[k-1]+m.steps[k]}
+  const qn={maj:'major',min:'minor',dom:'dom 7'};
+  const drift=P.mode==='drift'?sunk:signedFold(roots[0]);
+  $('prog').innerHTML=PROG.map((c,k)=>{const [nm,off]=noteName(roots[k]);
+    return `<div class="chip${k===chord?' on':''}"><b>${c.n}</b><span>${nm} ${qn[c.q]}${Math.abs(off)>.05?' '+fmtC(off):''}</span></div>`}).join('')+
+    `<div id="drift"${lifting>0?' class="lift"':''}><b>${fmtC(drift)}</b><span>${P.mode==='drift'?`how far C has sunk after ${laps} lap${laps===1?'':'s'} of pure chords`:P.mode==='anchor'?(lift?'the I arrives a comma flat; halfway through, the whole chord slides back up':lifting>0?'sliding back up the comma…':'sags through each lap, then slides back up the comma halfway through every I'):'equal temperament: C never moves'}</span></div>`;
+}
+renderModes();retarget();for(const s of S)s.p=s.t+(Math.random()-.5)*50;renderProg();
+
+// drawing
+const cv=$('cv'),cx=cv.getContext('2d');let W=0,H=0,dpr=1;
+const ro=new ResizeObserver(()=>{dpr=Math.min(2,devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr});ro.observe(cv);
+const stars=[...Array(70)].map(()=>[Math.random(),Math.random()*.6,Math.random()]);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function xOf(s){const pad=Math.max(24,W*.06);return pad+(s.i+.5)/N*(W-2*pad)}
+let t=0,last=performance.now(),avgErr=0;
+function draw(now){
+  const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;t+=dt;
+  if(!ac||muted){/* keep the garden alive visually without sound: tunings still move */ if(!ac)update(dt)}
+  cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,W,H);
+  for(const [sx,sy,tw] of stars){cx.fillStyle=`rgba(241,234,214,${.25+.35*Math.sin(t*.7+tw*9)**2})`;cx.fillRect(sx*W,sy*H,1.4,1.4)}
+  const y0=H*.88;
+  // gusts as drifting pollen
+  for(const g of gusts){const pad=Math.max(24,W*.06),gx=pad+g.x*(W-2*pad);
+    for(let k=0;k<26;k++){const r1=Math.sin(g.seed+k*12.9898)*43758.5453%1,r2=Math.sin(g.seed+k*78.233)*12543.13%1;
+      const px=gx+Math.abs(r1)*80-40,py=H*.15+Math.abs(r2)*H*.7+Math.sin(t*2+k)*6;
+      cx.fillStyle=`rgba(255,210,122,${.15+.35*g.str})`;cx.beginPath();cx.arc(px,py,1.3+g.str,0,7);cx.fill()}}
+  // soil
+  const sg=cx.createLinearGradient(0,y0,0,H);sg.addColorStop(0,'#1a1316');sg.addColorStop(1,'#0c0a0b');
+  cx.fillStyle=sg;cx.beginPath();cx.moveTo(0,y0+6);
+  for(let x=0;x<=W;x+=20)cx.lineTo(x,y0+4*Math.sin(x*.03)+3*Math.sin(x*.011+1));cx.lineTo(W,H);cx.lineTo(0,H);cx.fill();
+  let errSum=0;
+  for(const s of S){
+    const x=xOf(s),f0=freq(0),Lmax=H*.72;
+    const L=Lmax*f0/freq(s.p)+H*.05,Lt=Lmax*f0/freq(s.t)+H*.05;
+    const err=s.p-s.t;errSum+=Math.abs(err);
+    const hot=Math.min(1,Math.abs(err)/30);
+    const col=`rgb(${232+23*hot|0},${217-95*hot|0},${168-79*hot|0})`;
+    // target tick
+    cx.strokeStyle='rgba(169,163,191,.55)';cx.lineWidth=1;cx.beginPath();cx.moveTo(x-9,y0-Lt);cx.lineTo(x+9,y0-Lt);cx.stroke();
+    // vibrating string: three modes shaped by where it was plucked
+    const A=Math.min(18,s.amp*90)*(reduce?.3:1);
+    cx.strokeStyle=col;cx.lineWidth=1.6;cx.beginPath();
+    for(let j=0;j<=40;j++){const u=j/40;let d=0;
+      for(let k=1;k<=3;k++)d+=Math.sin(k*Math.PI*u)*Math.sin(k*Math.PI*s.beta)/(k*k)*Math.cos(t*(9+s.i*.7)*k);
+      const px=x+A*d,py=y0-u*L;j?cx.lineTo(px,py):cx.moveTo(px,py)}
+    cx.stroke();
+    // seed head
+    const r=3+s.amp*7;const hg=cx.createRadialGradient(x,y0-L,0,x,y0-L,r*3);
+    hg.addColorStop(0,hot>.3?'rgba(255,122,89,.9)':'rgba(255,210,122,.95)');hg.addColorStop(1,'rgba(255,210,122,0)');
+    cx.fillStyle=hg;cx.beginPath();cx.arc(x,y0-L,r*3,0,7);cx.fill();
+    cx.fillStyle=col;cx.beginPath();cx.arc(x,y0-L,3,0,7);cx.fill();
+    // cents label
+    if(W>420){cx.fillStyle=Math.abs(err)>4?'#ff9a7f':'rgba(169,163,191,.8)';cx.font='600 12px Figtree,sans-serif';cx.textAlign='center';
+      const e=Math.round(err);cx.fillText((e>0?'+':e<0?'−':'')+Math.abs(e),x,y0+22)}
+  }
+  avgErr+=(errSum/N-avgErr)*.1;
+  $('tbar').firstChild.style.width=Math.min(100,avgErr*3)+'%';$('tval').textContent=avgErr.toFixed(1)+'¢';
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+
+// strumming: crossing a string plucks it at the height you cross
+let px=null,py=null,pt=0;
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);const r=cv.getBoundingClientRect();px=e.clientX-r.left;py=e.clientY-r.top;pt=performance.now();
+  // a tap plucks the nearest string
+  let best=null,bd=1e9;for(const s of S){const d=Math.abs(xOf(s)-px);if(d<bd){bd=d;best=s}}
+  if(best&&bd<(W/N)*.5&&ac)hit(best,py,.55)});
+cv.addEventListener('pointermove',e=>{if(px===null)return;const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,now=performance.now();
+  const sp=Math.hypot(x-px,y-py)/Math.max(1,now-pt);
+  for(const s of S){const sx=xOf(s);if((sx-px)*(sx-x)<0&&ac)hit(s,y,Math.min(1,.25+sp*.35))}
+  px=x;py=y;pt=now});
+const up=()=>{px=null};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+function hit(s,y,vel){const y0=H*.88,L=H*.72*freq(0)/freq(s.p)+H*.05,u=(y0-y)/L;
+  if(u<-.05||u>1.1)return;pluck(s,vel,Math.max(.08,Math.min(.5,u>.5?1-u:u)))}
+
+window.garden={S,pluck,render,update,freq,MODES,setMode,advance,get root(){return root},get sr(){return sr},set sr(v){sr=v}};
+}
+</script>
+</body>
+</html>

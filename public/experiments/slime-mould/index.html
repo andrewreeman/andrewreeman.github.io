@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slime mould</title>
+<meta name="claude:search" content="A slime-mould simulation in a petri dish: tens of thousands of tiny agents follow each other's scent trails and grow into glowing yellow vein networks. Drop oat flakes on the dish and watch the mould build transport routes between them. Tune how the agents sense and turn to get veins, lace, cells or worms. Also known as a Physarum or agent-based trail simulation.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0c2421;--panel:#123430;--ink:#eef3e6;--dim:#a9bdb4;--acc:#f5d90a;--line:#24504a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:20px 16px 40px}
+h1{font:600 clamp(32px,5vw,48px)/1.05 Fraunces,Georgia,serif;margin:0 0 6px;color:var(--acc)}
+header p{margin:0 0 18px;color:var(--dim);max-width:68ch}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:20px;align-items:start}
+@media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.dish{position:relative;border-radius:18px;overflow:hidden;background:#0a1d1b;box-shadow:0 0 0 1px var(--line),0 20px 60px #0008;aspect-ratio:16/10;cursor:crosshair;touch-action:none}
+.dish canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#sim{image-rendering:auto}
+.clock{position:absolute;left:14px;bottom:10px;font-size:13px;color:#eef3e6cc;pointer-events:none;font-variant-numeric:tabular-nums}
+.hint{margin:10px 2px 0;font-size:14px;color:var(--dim)}
+aside{background:var(--panel);border-radius:14px;padding:16px;display:grid;gap:14px}
+aside h2{font:600 15px/1.2 Inter,sans-serif;margin:0;color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+button{font:600 14px Inter,sans-serif;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:#0c2421;color:var(--ink);cursor:pointer;flex:1 1 auto}
+button:hover{border-color:var(--acc)}
+button.on{background:var(--acc);color:#1d1a00;border-color:var(--acc)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+label{display:grid;grid-template-columns:1fr auto;gap:2px 8px;font-size:14px;color:var(--dim)}
+label output{color:var(--ink);font-variant-numeric:tabular-nums}
+input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--acc);height:28px}
+</style>
+<script src="/experiments/back-link.js" defer></script>
+</head>
+<body>
+<main>
+<header>
+<h1>Slime mould</h1>
+<p>Each speck of yellow is a simple creature that sniffs ahead, turns towards the strongest scent and leaves a little scent behind. Thousands of them together grow veins. Tap the dish to drop an oat flake, and the mould will link the oats with a network of tubes.</p>
+</header>
+<div class="wrap">
+<div>
+<div class="dish" id="dish">
+<canvas id="sim"></canvas>
+<canvas id="top"></canvas>
+<div class="clock" id="clock">0 h 00 m</div>
+</div>
+<p class="hint">Tap empty agar to add an oat, tap an oat to remove it. Drag to sprinkle salt, which the mould avoids for a while.</p>
+</div>
+<aside>
+<div class="row">
+<button id="play">Pause</button>
+<button id="reset">New dish</button>
+</div>
+<div class="row">
+<button id="scatter">Scatter oats</button>
+<button id="clear">Clear oats</button>
+</div>
+<h2>Growth style</h2>
+<div class="row" id="presets"></div>
+<h2>Tuning</h2>
+<div id="sliders"></div>
+</aside>
+</div>
+</main>
+<script>
+{
+const W=640,H=400;
+const sim=document.getElementById('sim'),top=document.getElementById('top'),dish=document.getElementById('dish');
+sim.width=W;sim.height=H;
+const ctx=sim.getContext('2d'),tctx=top.getContext('2d');
+const img=ctx.createImageData(W,H),px=new Uint32Array(img.data.buffer);
+let trail=new Float32Array(W*H),tmp=new Float32Array(W*H);
+const salt=new Float32Array(W*H),food=new Float32Array(W*H);
+const MAXN=150000;
+const ax=new Float32Array(MAXN),ay=new Float32Array(MAXN),aa=new Float32Array(MAXN);
+const P={n:20000,sa:22.5,so:9,ra:45,decay:0.1,hunger:2,speed:2};
+const presets=[
+ {name:'Veins',n:20000,sa:22.5,so:9,ra:45,decay:0.1,hunger:2},
+ {name:'Lace',n:80000,sa:45,so:20,ra:22.5,decay:0.06,hunger:1},
+ {name:'Cells',n:80000,sa:70,so:28,ra:40,decay:0.15,hunger:1},
+ {name:'Worms',n:80000,sa:80,so:6,ra:15,decay:0.2,hunger:1},
+];
+const sliders=[
+ {k:'n',label:'Creatures',min:10000,max:MAXN,step:5000,fmt:v=>(v/1000)+'k'},
+ {k:'sa',label:'Sniff angle',min:5,max:90,step:0.5,fmt:v=>v+'°'},
+ {k:'so',label:'Sniff distance',min:2,max:40,step:1,fmt:v=>v+' px'},
+ {k:'ra',label:'Turn angle',min:5,max:90,step:0.5,fmt:v=>v+'°'},
+ {k:'decay',label:'Scent fades',min:0.01,max:0.4,step:0.01,fmt:v=>Math.round(v*100)+'%'},
+ {k:'hunger',label:'Hunger',min:0,max:3,step:0.1,fmt:v=>v.toFixed(1)},
+ {k:'speed',label:'Speed',min:1,max:5,step:1,fmt:v=>v+'×'},
+];
+// colour ramp: agar -> olive -> chrome yellow -> pale
+const LN=1024,lut=new Uint32Array(LN);
+const stops=[[0,[12,34,31]],[0.25,[70,82,22]],[0.6,[245,217,10]],[1,[255,251,214]]];
+for(let i=0;i<LN;i++){
+ const v=1-Math.exp(-i/LN*5);
+ let j=0;while(j<stops.length-2&&v>stops[j+1][0])j++;
+ const [p0,c0]=stops[j],[p1,c1]=stops[j+1],f=Math.min(1,(v-p0)/(p1-p0));
+ const c=c0.map((a,k)=>Math.round(a+(c1[k]-a)*f));
+ lut[i]=(255<<24)|(c[2]<<16)|(c[1]<<8)|c[0];
+}
+let oats=[],running=true,ticks=0;
+// trig lookup tables: the agent loop needs eight sin/cos per creature per step
+const TN=4096,TK=TN/(Math.PI*2),COS=new Float32Array(TN),SIN=new Float32Array(TN);
+for(let i=0;i<TN;i++){COS[i]=Math.cos(i/TK);SIN[i]=Math.sin(i/TK)}
+function inoculate(){
+ trail.fill(0);salt.fill(0);ticks=0;
+ const cx=W/2,cy=H/2;
+ for(let i=0;i<MAXN;i++){ax[i]=2+Math.random()*(W-4);ay[i]=2+Math.random()*(H-4);aa[i]=Math.random()*Math.PI*2}
+}
+function spawn(i,cx,cy,r){
+ const t=Math.random()*Math.PI*2,d=Math.sqrt(Math.random())*r;
+ ax[i]=cx+Math.cos(t)*d;ay[i]=cy+Math.sin(t)*d;aa[i]=Math.random()*Math.PI*2;
+}
+function scatter(){
+ oats=[];foodDirty=true;
+ let tries=0;
+ while(oats.length<14&&tries++<2000){
+  const o={x:30+Math.random()*(W-60),y:30+Math.random()*(H-60),r:Math.random()*Math.PI};
+  if(oats.every(p=>(p.x-o.x)**2+(p.y-o.y)**2>60*60))oats.push(o);
+ }
+}
+// oats smell from far away: a fixed field that falls off with distance,
+// rebuilt only when the oats change
+let foodDirty=true;
+function buildFood(){
+ food.fill(0);
+ for(const o of oats){
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+   const d=Math.hypot(x-o.x,y-o.y);
+   food[y*W+x]+=8*Math.exp(-d/70);
+  }
+ }
+ foodDirty=false;
+}
+function sense(x,y,a){
+ const t=((a*TK)|0)&(TN-1),sx=(x+COS[t]*P.so)|0,sy=(y+SIN[t]*P.so)|0;
+ if(sx<0||sy<0||sx>=W||sy>=H)return -1e9;
+ const i=sy*W+sx;
+ return trail[i]+food[i]*P.hunger-salt[i]*40;
+}
+function step(){
+ const n=P.n,SA=P.sa*Math.PI/180,RA=P.ra*Math.PI/180;
+ for(let i=0;i<n;i++){
+  const x=ax[i],y=ay[i];let a=aa[i];
+  const f=sense(x,y,a),l=sense(x,y,a+SA),r=sense(x,y,a-SA);
+  if(f>l&&f>r){}
+  else if(f<l&&f<r)a+=Math.random()<0.5?RA:-RA;
+  else if(l>r)a+=RA;
+  else if(r>l)a-=RA;
+  const t=((a*TK)|0)&(TN-1),nx=x+COS[t],ny=y+SIN[t];
+  if(nx<1||ny<1||nx>=W-1||ny>=H-1){aa[i]=Math.random()*Math.PI*2;continue}
+  ax[i]=nx;ay[i]=ny;aa[i]=a;
+  trail[(ny|0)*W+(nx|0)]+=5;
+ }
+ // oats are strong, steady sources of scent
+ for(const o of oats){
+  const ox=o.x|0,oy=o.y|0;
+  for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){
+   if(dx*dx+dy*dy>9)continue;
+   const x=ox+dx,y=oy+dy;
+   if(x>=0&&y>=0&&x<W&&y<H)trail[y*W+x]+=12;
+  }
+ }
+ // 3x3 blur, then fade
+ const k=(1-P.decay)/9;
+ for(let y=0;y<H;y++){
+  const o=y*W;
+  for(let x=0;x<W;x++){
+   const c=trail[o+x];
+   tmp[o+x]=(x>0?trail[o+x-1]:c)+c+(x<W-1?trail[o+x+1]:c);
+  }
+ }
+ for(let y=0;y<H;y++){
+  const o=y*W,up=y>0?o-W:o,dn=y<H-1?o+W:o;
+  for(let x=0;x<W;x++)trail[o+x]=(tmp[up+x]+tmp[o+x]+tmp[dn+x])*k;
+ }
+ for(let i=0;i<W*H;i++)if(salt[i]>0)salt[i]=Math.max(0,salt[i]-0.0015);
+ ticks++;
+}
+function render(){
+ for(let i=0;i<W*H;i++){
+  let j=(trail[i]*6)|0;if(j>=LN)j=LN-1;
+  let c=lut[j];
+  if(salt[i]>0){ // salt shows as a pale frost on the agar
+   const s=Math.min(1,salt[i])*0.55,r=c&255,g=(c>>8)&255,b=(c>>16)&255;
+   c=(255<<24)|((b+(230-b)*s)<<16)|((g+(232-g)*s)<<8)|(r+(225-r)*s);
+  }
+  px[i]=c;
+ }
+ ctx.putImageData(img,0,0);
+ drawOats();
+ const m=ticks*2,h=Math.floor(m/60);
+ document.getElementById('clock').textContent=h+' h '+String(m%60).padStart(2,'0')+' m';
+}
+function drawOats(){
+ const dpr=devicePixelRatio||1,w=top.clientWidth,h=top.clientHeight;
+ if(top.width!==Math.round(w*dpr)){top.width=Math.round(w*dpr);top.height=Math.round(h*dpr)}
+ const s=top.width/W;
+ tctx.clearRect(0,0,top.width,top.height);
+ for(const o of oats){
+  tctx.save();tctx.translate(o.x*s,o.y*s);tctx.rotate(o.r);
+  tctx.beginPath();tctx.ellipse(0,0,6*s,4*s,0,0,Math.PI*2);
+  tctx.fillStyle='#e7d6a6';tctx.fill();
+  tctx.lineWidth=Math.max(1,0.6*s);tctx.strokeStyle='#9c8656';tctx.stroke();
+  tctx.beginPath();tctx.moveTo(-4*s,0);tctx.lineTo(4*s,0);tctx.strokeStyle='#c4ae7a';tctx.stroke();
+  tctx.restore();
+ }
+}
+function loop(){
+ if(foodDirty)buildFood();
+ if(running)for(let i=0;i<P.speed;i++)step();
+ render();
+ requestAnimationFrame(loop);
+}
+// pointer: tap toggles an oat, drag sprinkles salt
+function toSim(e){const b=dish.getBoundingClientRect();return{x:(e.clientX-b.left)/b.width*W,y:(e.clientY-b.top)/b.height*H}}
+let down=null,last=null,dragged=false;
+dish.addEventListener('pointerdown',e=>{down=toSim(e);dragged=false;dish.setPointerCapture(e.pointerId)});
+dish.addEventListener('pointermove',e=>{
+ if(!down)return;
+ const p=toSim(e);
+ if(!dragged&&Math.hypot(p.x-down.x,p.y-down.y)<4)return;
+ const from=dragged?last:down;dragged=true;last=p;
+ const steps=Math.max(1,Math.ceil(Math.hypot(p.x-from.x,p.y-from.y)/3));
+ for(let k=0;k<=steps;k++)sprinkle(from.x+(p.x-from.x)*k/steps,from.y+(p.y-from.y)*k/steps);
+});
+function sprinkle(px,py){
+ for(let dy=-7;dy<=7;dy++)for(let dx=-7;dx<=7;dx++){
+  if(dx*dx+dy*dy>49)continue;
+  const x=(px+dx)|0,y=(py+dy)|0;
+  if(x>=0&&y>=0&&x<W&&y<H){salt[y*W+x]=1;trail[y*W+x]=0}
+ }
+}
+dish.addEventListener('pointerup',e=>{
+ if(down&&!dragged){
+  const p=toSim(e);
+  const hit=oats.findIndex(o=>Math.hypot(o.x-p.x,o.y-p.y)<10);
+  if(hit>=0)oats.splice(hit,1);else oats.push({x:p.x,y:p.y,r:Math.random()*Math.PI});
+  foodDirty=true;
+ }
+ down=null;
+});
+// controls
+const playBtn=document.getElementById('play');
+playBtn.onclick=()=>{running=!running;playBtn.textContent=running?'Pause':'Play'};
+document.getElementById('reset').onclick=inoculate;
+document.getElementById('scatter').onclick=scatter;
+document.getElementById('clear').onclick=()=>{oats=[];foodDirty=true};
+const sl=document.getElementById('sliders');
+sl.innerHTML=sliders.map(s=>`<label for="s-${s.k}">${s.label}<output id="o-${s.k}"></output><input type="range" id="s-${s.k}" min="${s.min}" max="${s.max}" step="${s.step}"></label>`).join('');
+function syncSliders(){for(const s of sliders){document.getElementById('s-'+s.k).value=P[s.k];document.getElementById('o-'+s.k).textContent=s.fmt(P[s.k])}}
+for(const s of sliders){
+ document.getElementById('s-'+s.k).addEventListener('input',e=>{P[s.k]=+e.target.value;document.getElementById('o-'+s.k).textContent=s.fmt(P[s.k]);markPreset()});
+}
+const pr=document.getElementById('presets');
+pr.innerHTML=presets.map((p,i)=>`<button data-i="${i}">${p.name}</button>`).join('');
+function markPreset(){for(const b of pr.children){const p=presets[b.dataset.i];b.classList.toggle('on',['n','sa','so','ra','decay','hunger'].every(k=>p[k]===P[k]))}}
+pr.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;Object.assign(P,presets[b.dataset.i]);delete P.name;syncSliders();markPreset()});
+syncSliders();markPreset();
+inoculate();scatter();
+if(matchMedia('(prefers-reduced-motion: reduce)').matches){running=false;playBtn.textContent='Play';for(let i=0;i<300;i++)step()}
+loop();
+}
+</script>
+</body>
+</html>

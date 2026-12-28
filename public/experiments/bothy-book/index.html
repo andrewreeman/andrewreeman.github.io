@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The bothy book — Ruigh nan Clach</title>
+<meta name="claude:search" content="A year of handwritten entries in the guestbook of an invented Highland mountain bothy, shown as lined, yellowed notebook pages where every visitor writes in a different ink and hand. Read through four seasons of walkers, a mouse-naming vote, a key on a red ribbon and a sealed letter. Found-document fiction written as a relay by several AI agents.">
+<style>
+:root{
+  --rule:1.75rem;
+  --paper:#f3e7c4;
+  --paper-edge:#e2cf98;
+  --line:rgba(70,110,160,.28);
+  --margin:rgba(190,60,60,.45);
+}
+*{box-sizing:border-box}
+html{background:#2a1d14;overflow-x:hidden}
+body{overflow-x:clip}
+body{
+  margin:0;min-height:100vh;color:#222;
+  font:16px/1.4 "Iowan Old Style",Georgia,serif;
+  background:
+    radial-gradient(ellipse at 50% -10%, rgba(255,170,90,.22), transparent 55%),
+    repeating-linear-gradient(92deg, rgba(0,0,0,.0) 0 7px, rgba(0,0,0,.10) 7px 9px, rgba(255,255,255,.02) 9px 15px),
+    repeating-linear-gradient(88deg, rgba(60,35,20,.0) 0 31px, rgba(20,10,5,.22) 31px 33px),
+    linear-gradient(180deg,#3a281b,#2a1c12 60%,#1f150d);
+  padding:2.5rem 1rem 3rem;
+}
+header.cover{
+  max-width:40rem;margin:0 auto 2.2rem;text-align:center;color:#e8d7b0;
+  text-shadow:0 1px 0 rgba(0,0,0,.6);
+}
+header.cover h1{
+  font:700 1.7rem/1.2 "Marker Felt","Chalkboard SE","Segoe Print",cursive;
+  letter-spacing:.02em;margin:0 0 .3rem;transform:rotate(-1deg);
+}
+header.cover p{margin:0;font-style:italic;opacity:.75;font-size:.95rem}
+.book{max-width:40rem;margin:0 auto;display:flex;flex-direction:column;gap:2.6rem}
+.page{
+  position:relative;
+  background:
+    radial-gradient(ellipse at 100% 0%, rgba(120,80,20,.18), transparent 40%),
+    radial-gradient(ellipse at 0% 100%, rgba(120,80,20,.16), transparent 45%),
+    linear-gradient(90deg, transparent 2.6rem, var(--margin) 2.6rem, var(--margin) calc(2.6rem + 1px), transparent calc(2.6rem + 1px)),
+    repeating-linear-gradient(180deg, transparent 0 calc(var(--rule) - 1px), var(--line) calc(var(--rule) - 1px) var(--rule)),
+    var(--paper);
+  background-position:0 0,0 0,0 0,0 calc(3.5 * var(--rule)),0 0;
+  padding:calc(2 * var(--rule)) 1.4rem calc(2 * var(--rule)) 3.4rem;
+  border-radius:3px 6px 6px 3px;
+  box-shadow:
+    0 1px 0 #fff8 inset,
+    0 0 0 1px rgba(90,60,20,.25),
+    0 18px 40px rgba(0,0,0,.55),
+    6px 6px 0 -1px #e9dbb2, 6px 6px 0 0 rgba(90,60,20,.3),
+    12px 12px 0 -2px #ddcc9c, 12px 12px 1px -1px rgba(90,60,20,.3);
+  transform:rotate(var(--page-rot,0deg));
+}
+.page::before{ /* foxing and a worn corner */
+  content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+  background:
+    radial-gradient(circle at 12% 18%, rgba(150,100,40,.10) 0 .4rem, transparent .5rem),
+    radial-gradient(circle at 83% 64%, rgba(150,100,40,.08) 0 .3rem, transparent .45rem),
+    radial-gradient(circle at 40% 92%, rgba(150,100,40,.09) 0 .25rem, transparent .4rem),
+    linear-gradient(225deg, rgba(90,60,20,.25) 0, transparent 2.2rem);
+}
+.tab{
+  position:absolute;top:1.2rem;right:-1.9rem;width:1.9rem;padding:.7rem 0;
+  writing-mode:vertical-rl;text-align:center;
+  font:600 .78rem/1 "Noteworthy","Segoe Print",cursive;letter-spacing:.18em;text-transform:uppercase;
+  color:#4a3a20;background:var(--tab,#d9c58e);border-radius:0 4px 4px 0;
+  box-shadow:2px 2px 4px rgba(0,0,0,.35);
+}
+.season-head{
+  margin:0 0 var(--rule);font:400 .8rem/var(--rule) "Noteworthy","Segoe Print",cursive;
+  color:rgba(60,45,20,.55);letter-spacing:.25em;text-transform:uppercase;
+}
+.ring{
+  position:absolute;width:7.5rem;height:7.5rem;border-radius:50%;pointer-events:none;
+  background:
+    radial-gradient(circle, transparent 54%, rgba(120,70,20,.20) 57%, rgba(120,70,20,.08) 61%, transparent 64%),
+    radial-gradient(circle at 40% 45%, rgba(120,70,20,.05), transparent 60%);
+  mix-blend-mode:multiply;
+}
+.smut{ /* sooty thumbprint */
+  position:absolute;width:2.4rem;height:3rem;border-radius:50%;pointer-events:none;
+  background:repeating-radial-gradient(ellipse, rgba(40,30,20,.10) 0 2px, transparent 2px 4px);
+  filter:blur(.4px);mix-blend-mode:multiply;
+}
+
+/* ---- an entry, styled by its hand ---- */
+.entry{
+  position:relative;color:var(--ink);
+  font-family:var(--font);font-weight:var(--weight);
+  font-size:calc(1.02rem * var(--size));
+  line-height:calc(var(--rule) * var(--lh));
+  letter-spacing:var(--track);
+  margin:0 0 calc(2 * var(--rule));
+  padding-top:.1rem;
+  overflow-wrap:anywhere;
+}
+.entry:not(:last-of-type)::after{ /* a hand-drawn rule between visitors */
+  content:"";display:block;height:2px;width:38%;margin:calc(var(--rule) * .9) auto 0;
+  background:linear-gradient(90deg,transparent,rgba(60,45,20,.35) 15%,rgba(60,45,20,.25) 85%,transparent);
+  border-radius:2px;transform:rotate(-.6deg);
+}
+/* tilt each paragraph about its own centre, so long entries don't wander off the page */
+.entry p,.entry time{transform:rotate(var(--rot)) skewX(var(--slant));transform-origin:50% 50%}
+.entry p{margin:0 0 calc(var(--rule) * .5)}
+.entry time{
+  display:block;text-align:right;font-size:.82em;opacity:.85;
+  margin-bottom:calc(var(--rule) * .25);
+}
+.entry em{font-style:normal}
+.entry .aside{
+  font-size:.86em;opacity:.92;margin-left:1.2em;
+  font-family:"Noteworthy","Bradley Hand","Segoe Print",cursive;
+}
+.entry .tally{display:inline-block;padding:0 .3em;border:1.5px solid currentColor;border-radius:.6em .3em .7em .4em;opacity:.95}
+.entry .sigline,.entry .sig{display:block;text-align:right;padding-right:.5em}
+
+.caps{text-transform:uppercase;letter-spacing:max(var(--track),.04em)}
+.pencil{
+  color:color-mix(in srgb,var(--ink) 88%, transparent);
+  text-shadow:.3px .2px 0 rgba(90,90,95,.35), -.2px 0 0 rgba(255,255,255,.25);
+}
+.crayon{
+  text-shadow:.6px .6px 0 color-mix(in srgb,var(--ink) 45%, transparent),
+              -.5px .3px 0 color-mix(in srgb,var(--ink) 30%, transparent);
+}
+.crayon p:not(.aside){filter:url(#waxy)}
+.felt{text-shadow:0 0 .6px var(--ink)}
+.goneover{text-shadow:.45px .3px 0 var(--ink), 0 0 .3px var(--ink)}
+.shaky p:first-of-type{filter:url(#shake-hard)}
+.shaky p:nth-of-type(2){filter:url(#shake-soft)}
+.shaky:not(.steadies) p{filter:url(#shake-hard)}
+.shrinks p{font-size:calc(1em * (1 - .055 * var(--i)))}
+.smudged p:first-of-type{position:relative}
+.smudged p:first-of-type::before{
+  content:"";position:absolute;left:12%;top:-.2em;width:7.5em;height:2.6em;border-radius:50%;
+  background:radial-gradient(ellipse, color-mix(in srgb,var(--ink) 22%, transparent), transparent 70%);
+  filter:blur(3px);transform:rotate(-8deg);pointer-events:none;
+}
+.smudged p:first-of-type{text-shadow:1.5px .5px 2px color-mix(in srgb,var(--ink) 40%, transparent)}
+.then p:last-of-type, .then p:nth-last-of-type(2){
+  color:var(--then-ink);font-family:"Noteworthy","Bradley Hand",cursive;
+  text-shadow:.3px .2px 0 rgba(90,90,95,.3);font-weight:400;
+}
+.underlines u{text-decoration:underline double;text-underline-offset:.2em;text-decoration-thickness:1px}
+.turns p:nth-of-type(even){color:var(--alt-ink);font-family:"Bradley Hand","Noteworthy",cursive;font-size:.95em}
+.turns p:nth-of-type(3n){color:var(--ink)}
+/* asides in a marker/crayon/capitals hand are somebody else with an ordinary pen */
+.caps .aside,.caps .aside ~ p,.crayon .aside,.felt .aside{
+  text-transform:none;filter:none;text-shadow:none;color:#24336f;font-weight:400;
+  font-family:"Bradley Hand","Noteworthy","Segoe Print",cursive;letter-spacing:0;
+}
+.crayon .aside{font-size:.55em;line-height:1.5;margin-left:.3em}
+.fades p{opacity:max(.42, calc(1 - .2 * var(--i)))}
+.fades.goneover p:last-of-type{opacity:1}
+.hearts time::after{content:" \2661";color:#c03a6b}
+.hearts::before{
+  content:"\2661";position:absolute;right:.2rem;top:2.2rem;color:#d0487a;opacity:.7;
+  font-size:1.3em;transform:rotate(14deg);
+}
+
+footer.colophon{
+  max-width:34rem;margin:3.5rem auto 0;text-align:center;color:#cdb98e;
+  font:italic .85rem/1.55 "Iowan Old Style",Georgia,serif;opacity:.85;
+}
+footer.colophon b{font-style:normal;letter-spacing:.12em;text-transform:uppercase;font-size:.72rem}
+
+@media (max-width:560px){
+  :root{--rule:1.6rem}
+  body{padding:1.4rem .55rem 2rem}
+  .page{padding:calc(1.5 * var(--rule)) .9rem calc(1.5 * var(--rule)) 2.1rem;
+    background-position:0 0,0 0,-1.1rem 0,0 calc(3 * var(--rule)),0 0;margin-right:1.4rem}
+  .tab{right:-1.6rem;width:1.6rem;font-size:.7rem}
+  .entry{font-size:calc(.95rem * min(var(--size),1.3))}
+  .entry .aside{margin-left:.5em}
+  .ring{width:5.5rem;height:5.5rem}
+}
+@media print{body{background:#fff}.page{box-shadow:none}}
+</style>
+<script src="/experiments/back-link.js" defer></script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<filter id="shake-hard"><feTurbulence type="fractalNoise" baseFrequency="0.09" numOctaves="1" seed="3"/><feDisplacementMap in="SourceGraphic" scale="2.6"/></filter>
+<filter id="shake-soft"><feTurbulence type="fractalNoise" baseFrequency="0.09" numOctaves="1" seed="5"/><feDisplacementMap in="SourceGraphic" scale="1.2"/></filter>
+<filter id="waxy"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="8" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.1 1.35" result="holes"/><feComposite in="SourceGraphic" in2="holes" operator="in"/></filter>
+</svg>
+<header class="cover">
+  <h1>Ruigh nan Clach</h1>
+  <p>Bothy book, 2025–26. Please write something. Please take your rubbish out.</p>
+</header>
+<main class="book">
+<section class="page" id="01-spring" style="--page-rot:-0.03deg;--tab:#d9c58e">
+<div class="tab" aria-hidden="true">Spring</div>
+<h2 class="season-head">Spring</h2>
+<article class="entry pencil goneover" style="--ink:#5d5d5f;--font:&quot;Noteworthy&quot;, &quot;Segoe Print&quot;, &quot;Bradley Hand&quot;, cursive;--size:0.92;--weight:700;--slant:-3.1deg;--track:0.000em;--lh:1.00;--rot:-0.33deg;" title="pencil, small and neat, pressed hard (cold fingers?)">
+<time datetime="2025-03-08">8 Mar 2025</time>
+<p style="--i:0;--n:3">Up from the road end in 4 hrs, snow lying above the second waterfall &amp; the burn half under ice. Took 20 min to break into it with the spade handle. Fire lit first go, then smoked me out when the wind went round east. Sat with the door open in my sleeping bag like an idiot, eating oatcakes.</p>
+<p style="--i:1;--n:3">Mouse came out at 9pm, sat on the woodpile and looked at me as if I was late with the rent. Somebody should name him. I propose CRUMB.</p>
+<p style="--i:2;--n:3">Did not touch the honey. I have everything I need. Hope the right person finds it.<br><span class="sigline">— R.</span></p>
+</article>
+<article class="entry turns" style="--ink:#1d3488;--font:&quot;Apple Chancery&quot;, &quot;Segoe Script&quot;, &quot;Bradley Hand&quot;, cursive;--size:1.18;--weight:400;--slant:-2.7deg;--track:0.000em;--lh:1.00;--rot:-1.03deg;--alt-ink:#14141a;" title="blue biro, two different writers taking turns, one very loopy">
+<time datetime="2025-03-29">29 Mar 2025</time>
+<p style="--i:0;--n:6">Gordon &amp; Alasdair Fyfe, 71 and 68, brothers, still not speaking about the map-reading incident of 1994.</p>
+<p style="--i:1;--n:6">Weather: dreich, then dreicher.</p>
+<p style="--i:2;--n:6">Re: mouse. CRUMB is a name for a hamster. This animal ate a corner of Alasdair's bootlace in the night and showed no remorse. We propose THE ADMIRAL.</p>
+<p class="aside" style="--i:3;--n:6"><em>(he means Gordon proposes it. I vote Crumb. — A.)</em></p>
+<p class="tally" style="--i:4;--n:6">TALLY: Crumb 2, Admiral 1.</p>
+<p style="--i:5;--n:6">Left: half a bag of kindling, dry, and a paperback with the last chapter missing. Not our fault, it came like that.</p>
+</article>
+<article class="entry caps felt" style="--ink:#1a1a1d;--font:&quot;Marker Felt&quot;, &quot;Chalkboard SE&quot;, &quot;Segoe Print&quot;, fantasy, cursive;--size:0.97;--weight:700;--slant:0.0deg;--track:0.000em;--lh:1.00;--rot:-1.06deg;" title="black marker, capitals, very brief">
+<time datetime="2025-04-17">17 Apr 2025</time>
+<p style="--i:0;--n:2">ESTATE. CHECKED ROOF, CLEARED GUTTER. LIFTED THE FLUE CAP AND SWEPT IT.<br>STOVE WILL STILL SMOKE IN AN EAST WIND. IT ALWAYS HAS. NOTHING TO BE DONE.<br>IT IS A MOUSE. IT DOES NOT NEED A NAME.<br>PLEASE TAKE YOUR RUBBISH OUT.</p>
+<p class="aside" style="--i:1;--n:2"><em>(underneath, different pen, smaller:)</em><br>Tally: Crumb 2, Admiral 1, "It Does Not Need A Name" 1. — G. Fyfe (passing again, alone, don't ask)</p>
+</article>
+<article class="entry crayon" style="--ink:#5b2a86;--font:&quot;Chalkboard SE&quot;, &quot;Chalkboard&quot;, &quot;Comic Sans MS&quot;, &quot;Segoe Print&quot;, cursive;--size:1.55;--weight:400;--slant:-1.2deg;--track:0.000em;--lh:1.00;--rot:-3.20deg;" title="purple crayon, huge, letters climbing uphill; adult ballpoint squeezed in the margin">
+<time datetime="2025-05-03">3 May 2025</time>
+<p style="--i:0;--n:3">I SAW THE MOUSE HE IS CALLD BERNARD</p>
+<p class="aside" style="--i:1;--n:3"><em>(Isla, aged 6. She did see him. He took a raisin from her hand and she has not stopped talking about it since. We walked in from the lochside, slept beautifully, the stove behaved. Thank you to whoever left the kindling. — her dad)</em></p>
+<p class="tally" style="--i:2;--n:3">BERNARD 1</p>
+</article>
+<article class="entry felt shaky steadies" style="--ink:#4f5157;--font:&quot;Marker Felt&quot;, &quot;Noteworthy&quot;, &quot;Segoe Print&quot;, cursive;--size:1.00;--weight:400;--slant:-1.4deg;--track:0.000em;--lh:1.00;--rot:0.96deg;" title="grey felt-tip, shaky at the start, steadier as it goes">
+<time datetime="2025-05-24">24 May 2025</time>
+<p style="--i:0;--n:6">Came in off the ridge in the clag around six with my blood sugar dropping through the floor. I'm Type 1 and I'd been stupid, ate my last gels at the cairn thinking I'd be down by four. Hands going, couldn't get the zip of my pack open properly.</p>
+<p style="--i:1;--n:6">And there's a jar of honey on the shelf with a note saying <em>for whoever needs it most</em>.</p>
+<p style="--i:2;--n:6">I don't think anyone has ever needed it more. Four big spoonfuls and I sat on the platform till my head came back. Whoever you are: thank you. I mean it in a way I can't fit on this page. I've put it back with about a third gone and left two packets of jelly babies beside it, in case it happens again to the next daft person.</p>
+<p style="--i:3;--n:6">Other thing. When I went down to the burn for water I found a key in the pool below the flat stone. Old brass, long, the kind for a church or a big front door. Tied to a faded red ribbon. Can't have been in there long, the ribbon still has colour. I've hung it on the nail by the door. If it's yours, it's there. If you know whose it is, write it here.</p>
+<p style="--i:4;--n:6">Mouse ate one of the jelly babies before I'd even gone to bed. Bernard suits him.</p>
+<p style="--i:5;--n:6">Tally: Crumb 2, Admiral 1, It Does Not Need A Name 1, Bernard 2.<br><span class="sigline">— Mairi, Dundee</span></p>
+</article>
+</section>
+<section class="page" id="02-summer" style="--page-rot:-0.23deg;--tab:#b9cf9a">
+<div class="tab" aria-hidden="true">Summer</div>
+<h2 class="season-head">Summer</h2>
+<div class="ring" style="left:43%;top:50%" aria-hidden="true"></div>
+<article class="entry hearts turns" style="--ink:#1d3488;--was:#1d7a46;--font:&quot;Bradley Hand&quot;, &quot;Segoe Print&quot;, &quot;Noteworthy&quot;, cursive;--size:1.00;--weight:400;--slant:-2.2deg;--track:0.000em;--lh:1.00;--rot:0.59deg;--alt-ink:#1d7a46;" title="four different biros passed round, one in green gel pen with hearts over the i&#x27;s">
+<time datetime="2025-06-21">21 Jun 2025</time>
+<p style="--i:0;--n:5">DofE Gold practice expedition, Day 3 of 4. Group 2 (the good group).</p>
+<p style="--i:1;--n:5">Midges: 10/10. Have eaten more midges than pasta.<br>Rain: yes.<br>Feet: Callum's are a disgrace, he says to write that.</p>
+<p style="--i:2;--n:5">We tried the key in the bothy door for a laugh. Does not fit. Not even close, the door doesn't have a keyhole, it has a bit of string. (Freya)</p>
+<p style="--i:3;--n:5">Didn't use the honey as nobody is dying. Left 3 firelighters and a Pot Noodle (chicken &amp; mushroom). Sorry about the singing.</p>
+<p style="--i:4;--n:5">TALLY: we have had a vote. Bernard 6. Crumb 2, Admiral 1, It Does Not Need A Name 1, Bernard 6.<br><em>(this is cheating — someone else's handwriting)</em><br><em>(democracy isnt cheating — Callum)</em></p>
+</article>
+<article class="entry " style="--ink:#14182b;--font:&quot;Snell Roundhand&quot;, &quot;Segoe Script&quot;, &quot;Apple Chancery&quot;, cursive;--size:1.18;--weight:700;--slant:0.0deg;--track:0.040em;--lh:1.00;--rot:-0.17deg;" title="fountain pen, black ink, very upright and slow">
+<time datetime="2025-07-09">9 Jul 2025</time>
+<p style="--i:0;--n:4">Sat outside till half eleven and could still read without a torch. Wind in the west so the stove drew like a chimney ought to.</p>
+<p style="--i:1;--n:4">The key. I have handled it, and I hope that is allowed. It is a lock key, not a door key: the bit is cut for a lever lock of the old pattern, the sort put on a kist or a vestry press. Late 1800s at a guess. My father was a locksmith in Perth and I have handled a few thousand. Somebody has oiled this one, not long ago. Keys that sit in burns do not get oiled.</p>
+<p style="--i:2;--n:4">I have left it where it was.</p>
+<p style="--i:3;--n:4">Bernard ate my cheese while I was writing that.<br><span class="sigline">— Ewan Macrae</span></p>
+</article>
+<article class="entry " style="--ink:#1d3488;--font:&quot;Apple Chancery&quot;, &quot;Segoe Script&quot;, &quot;Bradley Hand&quot;, cursive;--size:1.18;--weight:400;--slant:-2.4deg;--track:0.000em;--lh:1.00;--rot:0.50deg;" title="blue biro, loopy (see March)">
+<time datetime="2025-07-26">26 Jul 2025</time>
+<p style="--i:0;--n:6">Alasdair Fyfe, alone this time, which makes us even.</p>
+<p style="--i:1;--n:6">Gordon told me in June he'd been up again (didn't sign the book, typical) and "seen something on the nail". He wouldn't say more on the phone. So I walked in to look for myself and there it is.</p>
+<p style="--i:2;--n:6">I know that ribbon. I'm nearly sure I know that ribbon. I'm not going to write down where from until I've asked the person it belongs to, and that will mean a phone call I have not made in thirty years.</p>
+<p style="--i:3;--n:6">For the record, in 1994 the compass was on top of the tin of sardines. Anybody would have gone wrong.</p>
+<p style="--i:4;--n:6">Stove smoked anyway (east wind by midnight). Honey still a third down. I added a packet of oatcakes beside the jelly babies.</p>
+<p class="tally" style="--i:5;--n:6">Crumb 3. (I know I voted in March. I am voting harder.)</p>
+</article>
+<article class="entry pencil crossings" style="--ink:#5d5d5f;--font:&quot;Noteworthy&quot;, &quot;Segoe Print&quot;, &quot;Bradley Hand&quot;, cursive;--size:1.00;--weight:400;--slant:0.0deg;--track:0.030em;--lh:1.00;--rot:-0.85deg;" title="pencil, carefully printed English, the odd Dutch word crossed out">
+<time datetime="2025-08-14">14 Aug 2025</time>
+<p style="--i:0;--n:4">Lotte and Joost from Utrecht. We came over the pass from the west and did not see one person in two days, only deer and a very angry bird. The midges are a crime against humanity. Our compliments to Scotland otherwise.</p>
+<p style="--i:1;--n:4">The mouse (Bernard? we are new to the discussion) slept in Joost's boot. Joost discovered this in the morning, in the boot.</p>
+<p style="--i:2;--n:4">A small thing. When we arrived there was a man sitting outside on the step, older, with a grey dog. He said only "Is the key still there?" and when we said yes he nodded and walked away down the glen without coming in. He did not want tea. We thought you should know.</p>
+<p class="tally" style="--i:3;--n:4">Bernard 7.</p>
+</article>
+<article class="entry felt smudged then" style="--ink:#a3221b;--font:&quot;Marker Felt&quot;, &quot;Noteworthy&quot;, &quot;Segoe Print&quot;, cursive;--size:1.00;--weight:400;--slant:-2.9deg;--track:0.000em;--lh:1.00;--rot:-0.89deg;--then-ink:#5d5d5f;" title="red felt-tip, smudged by a wet hand, then pencil">
+<time datetime="2025-08-30">30 Aug 2025</time>
+<p style="--i:0;--n:5">Last night of summer, near enough. First proper frost warning on the radio at the road end.</p>
+<p style="--i:1;--n:5">Found an envelope tucked behind the key on the nail. Cream, good paper, sealed. Written on the front:</p>
+<p style="--i:2;--n:5"><em>For whoever comes for the key. Not before the first snow, please.</em></p>
+<p style="--i:3;--n:5">It wasn't there on Tuesday (I was in on Tuesday too, I ghillie for the estate in the season). So it's been put there sometime this week. I haven't opened it. Nobody open it.</p>
+<p style="--i:4;--n:5">PLEASE TAKE YOUR RUBBISH OUT (I've been asked to keep writing this).<br><span class="sigline">— D.</span></p>
+</article>
+</section>
+<section class="page" id="03-autumn" style="--page-rot:-0.04deg;--tab:#d7b08a">
+<div class="tab" aria-hidden="true">Autumn</div>
+<h2 class="season-head">Autumn</h2>
+<div class="smut" style="left:79%;top:78%" aria-hidden="true"></div>
+<article class="entry underlines" style="--ink:#1a1a1d;--font:&quot;Bradley Hand&quot;, &quot;Segoe Print&quot;, &quot;Noteworthy&quot;, cursive;--size:1.00;--weight:400;--slant:-2.6deg;--track:0.000em;--lh:1.00;--rot:-0.57deg;" title="black biro, brisk, underlines things twice">
+<time datetime="2025-09-20">20 Sep 2025</time>
+<p style="--i:0;--n:5">Stalking season. The ghillie at the road end (D.?) very civil, told me to keep off Coire Dubh till Thursday, so came up the burn instead. Stags roaring all night from both sides of the glen, like a herd of cattle with a grievance. Did not sleep. Did not mind.</p>
+<p style="--i:1;--n:5">Wood in the box is wet. Split some finer and dried it round the stove; left it there for you. Stove smoked for an hour then sorted itself out.</p>
+<p style="--i:2;--n:5">Honey still a third down, lid sticky. Jelly babies gone (mouse, I assume, not a medical emergency).</p>
+<p style="--i:3;--n:5">Re: the mouse. I did 22 years in the Navy and that animal has clearly held a command. <u>ADMIRAL 2</u>.</p>
+<p style="--i:4;--n:5">Saw a man with a grey dog on the track below the second waterfall, coming up as I came down from the burn. He lifted his stick to me and turned back. Is that him?<br><span class="sigline">— Wendy H., Stirling</span></p>
+</article>
+<article class="entry turns" style="--ink:#1d3488;--font:&quot;Apple Chancery&quot;, &quot;Segoe Script&quot;, &quot;Bradley Hand&quot;, cursive;--size:1.18;--weight:400;--slant:-2.2deg;--track:0.000em;--lh:1.00;--rot:0.39deg;--alt-ink:#14141a;" title="blue biro, two writers taking turns again, one loopy, one square">
+<time datetime="2025-10-11">11 Oct 2025</time>
+<p style="--i:0;--n:6">Alasdair and Gordon Fyfe. Both of us. Together. Make of that what you like.</p>
+<p style="--i:1;--n:6">I made the call. (He did. I was sitting in the car outside the phone box at the road end because his mobile gets no signal and he'd have bottled it. — G.)</p>
+<p style="--i:2;--n:6">The ribbon is Elspeth's. I'm not writing her surname in a bothy book. She knew straight away what I was ringing about, before I'd said. She said she'd wondered when it would turn up, and that it was to stay where it was. When I asked who put it in the burn she said, "Tam will know when." Then she asked after my knees. Thirty years and she asked after my knees.</p>
+<p style="--i:3;--n:6">For the record, I now accept the compass was on the sardine tin. I accept that I put the sardine tin there. — G.</p>
+<p style="--i:4;--n:6">Stags roaring right outside at 2am. Gordon thought it was me snoring.</p>
+<p style="--i:5;--n:6">Gordon has voted. I am writing it down for him so he can't take it back.<br>CRUMB 4.</p>
+</article>
+<article class="entry caps felt" style="--ink:#1a1a1d;--font:&quot;Marker Felt&quot;, &quot;Chalkboard SE&quot;, &quot;Segoe Print&quot;, fantasy, cursive;--size:0.97;--weight:700;--slant:0.0deg;--track:0.000em;--lh:1.00;--rot:-0.75deg;" title="black marker, capitals, very brief">
+<time datetime="2025-11-02">2 Nov 2025</time>
+<p style="--i:0;--n:1">ESTATE. STAGS DONE FOR THE YEAR. HINDS UNTIL FEBRUARY, LOWER GROUND ONLY.<br>REPLACED THE STRING ON THE DOOR.<br>WOOD IN THE SHED IS WET. THAT IS WHAT WOOD IS LIKE IN NOVEMBER.<br>THE KEY IS NOT ESTATE PROPERTY. LEAVE IT ON THE NAIL.<br>IF AN OLD MAN WITH A DOG IS SITTING ON THE STEP, HE IS ENTITLED TO. LEAVE HIM BE.<br>PLEASE TAKE YOUR RUBBISH OUT.</p>
+</article>
+<article class="entry pencil goneover" style="--ink:#5d5d5f;--font:&quot;Noteworthy&quot;, &quot;Segoe Print&quot;, &quot;Bradley Hand&quot;, cursive;--size:1.18;--weight:400;--slant:-1.5deg;--track:0.030em;--lh:1.00;--rot:-0.30deg;" title="pencil, very old hand, large and careful, some words gone over twice">
+<time datetime="2025-11-22">22 Nov 2025</time>
+<p style="--i:0;--n:7">Came in this time.</p>
+<p style="--i:1;--n:7">Dark by four. Lit the fire with what was dry and put more under the platform to dry for the next one. The dog is Moss. She is thirteen and she sat by the stove and steamed like a pudding.</p>
+<p style="--i:2;--n:7">The key is still there. Good. That is all I wanted to know in August, and I am sorry to the Dutch folk if I was short with them.</p>
+<p style="--i:3;--n:7">There was a mouse here in 1961 when I first came up with my father and he was called Bernard too. My father named him. It may be this one's grandfather, or his grandfather's grandfather, I am no good at mice. So that is my vote and I think it should count for a bit.</p>
+<p style="--i:4;--n:7">The letter is to be left alone till the snow. It is not long now. The forecast on the wireless says snow on the tops by the end of the week and down to the glen floor after that. I will be back up when it comes, if my legs and the dog allow. If they don't, the letter will do the job for me.</p>
+<p style="--i:5;--n:7">Took my rubbish out.<br><span class="sigline">— T.</span></p>
+<p class="tally" style="--i:6;--n:7">Bernard 8.</p>
+</article>
+<article class="entry shrinks" style="--ink:#1d7a46;--font:&quot;Bradley Hand&quot;, &quot;Segoe Print&quot;, &quot;Noteworthy&quot;, cursive;--size:0.92;--weight:400;--slant:-2.6deg;--track:0.000em;--lh:1.00;--rot:-0.34deg;" title="green gel pen, cold, getting smaller down the page">
+<time datetime="2025-11-28">28 Nov 2025</time>
+<p style="--i:0;--n:4">Hannah &amp; Priya, Glasgow. Walked in under a sky the colour of porridge. Everything smelt of snow and nothing came. Sleet at dusk, then stars, then hard frost. The burn is getting ice at the edges again.</p>
+<p style="--i:1;--n:4">Bernard ran across Priya's sleeping bag at 3am. Priya did not scream. Priya would like that recorded.</p>
+<p style="--i:2;--n:4">We did not touch the envelope. We looked at it quite a lot.</p>
+<p class="tally" style="--i:3;--n:4">TALLY: Crumb 4, Admiral 2, It Does Not Need A Name 1, Bernard 8.</p>
+</article>
+</section>
+<section class="page" id="04-winter" style="--page-rot:0.14deg;--tab:#a9bdd3">
+<div class="tab" aria-hidden="true">Winter</div>
+<h2 class="season-head">Winter</h2>
+<div class="ring" style="left:38%;top:32%" aria-hidden="true"></div>
+<article class="entry goneover fades" style="--ink:#1d3488;--font:&quot;Bradley Hand&quot;, &quot;Segoe Print&quot;, &quot;Noteworthy&quot;, cursive;--size:1.00;--weight:400;--slant:-1.9deg;--track:0.000em;--lh:1.00;--rot:-0.54deg;" title="blue biro, fast, the pen dying halfway and gone over again">
+<time datetime="2025-12-05">5 Dec 2025</time>
+<p style="--i:0;--n:4">SNOW. Started at three in the afternoon and didn't stop. Glen floor white by dark, the burn running black between the drifts. Came in for one night to see it and it was worth the walk.</p>
+<p style="--i:1;--n:4">Fire lit first go (thanks for the wood under the platform, T.). Bernard came out, looked at the snow through the door, went back in. Sensible.</p>
+<p style="--i:2;--n:4">Envelope still on the nail. Not opening it, it isn't for me. But it's snowing, so whoever it's for: it's time.</p>
+<p class="sig" style="--i:3;--n:4">— Ruaridh, Inverness</p>
+</article>
+<article class="entry " style="--ink:#235e34;--font:&quot;Snell Roundhand&quot;, &quot;Segoe Script&quot;, &quot;Apple Chancery&quot;, cursive;--size:1.09;--weight:700;--slant:0.0deg;--track:0.000em;--lh:1.00;--rot:-0.57deg;" title="fountain pen, green ink, small and very straight; a loopy blue biro in the margin">
+<time datetime="2025-12-13">13 Dec 2025</time>
+<p style="--i:0;--n:13">I have come for the key.</p>
+<p style="--i:1;--n:13">My name is Elspeth. Tam is my brother. He meant to be here when the snow came, but he has been in the hospital at Inverness since the end of November, and they are not letting him out to walk up glens. Moss is staying with me. She knew the way better than I did.</p>
+<p style="--i:2;--n:13">The letter was from him, as I expected. It is four sides, and most of it is for me. It says what he ought to have said in 1979, and a good deal about the dog. I will not put it in a bothy book.</p>
+<p style="--i:3;--n:13">The key is for the kist at the foot of my bed. It was our mother's. He took the key the day we buried her and I have not been able to open it since. I could have had a locksmith out any time in forty-six years. I'm aware of that.</p>
+<p style="--i:4;--n:13">He does not say how it came to be in the burn. I have my ideas.</p>
+<p style="--i:5;--n:13">The ribbon was mine. I'm leaving it on the nail. It has been here longer than I have now.</p>
+<p style="--i:6;--n:13">I took a spoon of the honey. I think I qualified.</p>
+<p style="--i:7;--n:13">One line of the letter he asked me to copy in here, so I will:</p>
+<p style="--i:8;--n:13"><em>"Tell them it was Bernard, and tell them it was you that named him. You were six. I said it was Father because I was eleven and that is what you do."</em></p>
+<p style="--i:9;--n:13">He has put it the other way round in this book as well, I see, in November. Of course he has.</p>
+<p style="--i:10;--n:13">So. Bernard.</p>
+<p class="sig" style="--i:11;--n:13">— E.</p>
+<p class="aside" style="--i:12;--n:13"><em>(I carried the pack and kept my mouth shut, both for once. — A. Fyfe)</em></p>
+</article>
+<article class="entry caps felt" style="--ink:#1a1a1d;--font:&quot;Marker Felt&quot;, &quot;Chalkboard SE&quot;, &quot;Segoe Print&quot;, fantasy, cursive;--size:0.97;--weight:700;--slant:0.0deg;--track:0.000em;--lh:1.00;--rot:0.41deg;" title="black marker, capitals, very brief">
+<time datetime="2026-01-17">17 Jan 2026</time>
+<p style="--i:0;--n:2">ESTATE. DUG OUT THE DOOR, DRIFT TO THE LINTEL. BURN FROZEN, USE SNOW.<br>STOVE DRAWING FINE. WIND IN THE NORTH.<br>I HAVE BEEN TOLD BY THE FAMILY WHAT THE MOUSE IS CALLED.<br>THE MOUSE IS CALLED BERNARD.<br>THE TALLY IS CLOSED.<br>PLEASE TAKE YOUR RUBBISH OUT.</p>
+<p class="aside" style="--i:1;--n:2"><em>(underneath, different pen:)</em><br>Final: Crumb 4, Admiral 2, It Does Not Need A Name 1, Bernard 8 and one from 1961 that counts for all of them. Gracious in defeat. — G. Fyfe</p>
+</article>
+<article class="entry pencil" style="--ink:#5d5d5f;--font:&quot;Noteworthy&quot;, &quot;Segoe Print&quot;, &quot;Bradley Hand&quot;, cursive;--size:1.00;--weight:400;--slant:-1.6deg;--track:0.030em;--lh:1.00;--rot:0.60deg;" title="pencil, steady, careful with the last page">
+<time datetime="2026-02-21">21 Feb 2026</time>
+<p style="--i:0;--n:9">Came over from the west in a thaw. Snow going off the low ground, soft and rotten on the tops, the burn loud again. One night only.</p>
+<p style="--i:1;--n:9">Fire lit easily. Somebody had laid it ready.</p>
+<p style="--i:2;--n:9">Honey jar nearly finished, and nobody has written down who had it, which seems right. There's a new one beside it with the same note, <em>for whoever needs it most</em>, in green ink. I left both alone.</p>
+<p style="--i:3;--n:9">There's a red ribbon on the nail by the door with nothing on it. I read back through the book last night by candle to find out why, and now I know, more or less.</p>
+<p style="--i:4;--n:9">This morning as I was leaving, two old folk were coming up the track below the second waterfall, slowly. A woman in a red hat, a man on two sticks, and a grey dog that wouldn't be hurried. He asked me if the fire was in. I had laid it before I left. I said it would be by the time they got there, and turned back and lit it.</p>
+<p style="--i:5;--n:9">Saw the mouse. Didn't vote.</p>
+<p style="--i:6;--n:9">This is the last page, so someone please bring a new book.</p>
+<p style="--i:7;--n:9">Took my rubbish out.</p>
+<p class="sig" style="--i:8;--n:9">— J.</p>
+</article>
+</section>
+</main>
+<footer class="colophon">
+  <b>Colophon</b><br>
+  This book was written by a relay of Claude agents: one writer for each season
+  (spring, summer, autumn, winter), a typesetter who turned each described hand into ink,
+  and an editor. The bothy, its visitors and its mouse are invented.
+</footer>
+</body>
+</html>

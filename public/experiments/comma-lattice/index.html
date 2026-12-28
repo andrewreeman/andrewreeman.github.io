@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comma lattice</title>
+<meta name="claude:search" content="An interactive tuning lattice where stepping right is a pure fifth and stepping up is a pure major third, with every note coloured by its pitch. Tap notes to hear them, then change the size of the fifth and third to watch commas vanish and the plane fold into 12-TET, meantone or 19-TET. Also known as a Tonnetz, a just-intonation lattice or a Euler-Fokker genus explorer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0f14);--ink:light-dark(#15171d,#eceef4);--mute:light-dark(#5d6371,#9aa1b2);--line:light-dark(#dfe2e8,#272b36);--panel:light-dark(#f3f4f7,#161922);--hot:light-dark(#d4204f,#ff5c86)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+header{max-width:1240px;margin:0 auto;padding:22px 20px 10px;display:flex;flex-wrap:wrap;gap:6px 28px;align-items:end}
+h1{font:400 clamp(38px,6vw,52px)/1.05 "Instrument Serif",Georgia,serif;margin:0}
+header p{margin:0;color:var(--mute);max-width:62ch;font-size:16px}
+main{max-width:1240px;margin:0 auto;padding:6px 20px 28px;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
+#wrap{position:sticky;top:10px;height:min(80vh,760px);border-radius:14px;background:var(--panel);overflow:hidden;touch-action:none}
+#lat{width:100%;height:100%;display:block;cursor:grab;user-select:none}
+#lat.drag{cursor:grabbing}
+.e{stroke:var(--line);stroke-width:1.5}
+.t{fill:var(--ink);opacity:0;transition:opacity .2s}
+.t.on{opacity:.14}
+.n{cursor:pointer;outline:none}
+.n circle.b{stroke:var(--bg);stroke-width:2}
+.n text{font:600 15px Inter,sans-serif;fill:#111;text-anchor:middle;pointer-events:none}
+.n text.s{font-size:13px}
+.n .ring{fill:none;stroke:var(--ink);stroke-width:3;opacity:0}
+.n .twin{fill:none;stroke:var(--ink);stroke-width:2;stroke-dasharray:4 4;opacity:0}
+.n.on .ring{opacity:1}
+.n.tw .twin{opacity:.9}
+.n:focus-visible .ring{opacity:1;stroke:var(--hot)}
+.n.on circle.b{stroke:var(--ink);stroke-width:3}
+#cp{fill:none;stroke:var(--hot);stroke-width:3;stroke-dasharray:7 6}
+#hint{position:absolute;left:14px;bottom:12px;font-size:13px;color:var(--mute);pointer-events:none}
+#snd{position:absolute;right:12px;top:12px}
+aside{display:grid;gap:14px}
+section{background:var(--panel);border-radius:14px;padding:14px 16px}
+h2{font:600 13px/1.2 Inter,sans-serif;color:var(--mute);margin:0 0 10px}
+button{font:500 14px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:9px 13px;min-height:40px;cursor:pointer}
+button:hover{border-color:var(--mute)}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+#pnote{font-size:14px;color:var(--mute);margin:10px 0 4px;min-height:3em}
+label{display:grid;grid-template-columns:1fr auto;font-size:14px;margin-top:8px}
+label b{font-weight:600;font-variant-numeric:tabular-nums}
+input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--ink);height:32px}
+#dial{width:100%;max-width:260px;display:block;margin:0 auto}
+#dial text{font:500 13px Inter,sans-serif;fill:var(--mute);text-anchor:middle}
+#count{font-size:14px;text-align:center;margin:4px 0 0}
+#count b{font-size:22px;font-variant-numeric:tabular-nums}
+.cm{display:grid;grid-template-columns:1fr auto;gap:2px 10px;width:100%;text-align:left;border-radius:10px;padding:8px 10px;margin:0 -10px;border:0;background:none;min-height:0}
+.cm:hover{background:var(--bg)}
+.cm[aria-pressed=true]{background:var(--bg);color:var(--ink);outline:2px solid var(--hot)}
+.cm small{color:var(--mute);font-size:13px}
+.cm b{font-variant-numeric:tabular-nums;font-weight:600;text-align:right}
+.cm.z b{color:var(--hot)}
+.bar{grid-column:1/-1;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ink);border-radius:3px;transition:width .1s}
+.cm.z .bar i{background:var(--hot)}
+#info{font-size:15px;min-height:3.2em}
+#info .big{font:400 30px/1.1 "Instrument Serif",serif}
+#info span{color:var(--mute)}
+.bt{display:grid;grid-template-columns:1fr auto;font-size:14px;padding:4px 0;border-top:1px solid var(--line)}
+.bt:first-child{border-top:0}
+.bt b{font-variant-numeric:tabular-nums;font-weight:600}
+.muted{color:var(--mute);font-size:14px;margin:0}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+footer{max-width:1240px;margin:0 auto;padding:4px 20px 40px;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px;color:var(--mute);font-size:15px}
+footer h3{font:400 24px/1.1 "Instrument Serif",serif;color:var(--ink);margin:0 0 6px}
+footer p{margin:0}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}#wrap{position:relative;top:0;height:62vh}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script src="/experiments/back-link.js" defer></script>
+</head>
+<body>
+<header>
+<h1>Comma lattice</h1>
+<p>Step right by a pure fifth, up and to the right by a pure major third. Colour is pitch. Tap notes to sound them, then change the tuning and watch the plane fold.</p>
+</header>
+<main>
+<div id="wrap">
+<svg id="lat" aria-label="Lattice of notes"><g id="world"><g id="tris"></g><g id="edges"></g><path id="cp"></path><g id="nodes"></g></g></svg>
+<button id="snd" aria-pressed="false">Sound off</button>
+<div id="hint">Drag to pan · tap to sound</div>
+</div>
+<aside>
+<section>
+<h2>Tuning</h2>
+<div class="chips" id="presets"></div>
+<p id="pnote"></p>
+<label for="F">Fifth <b id="Fv"></b><input type="range" id="F" min="685" max="710" step="0.01"></label>
+<label for="T">Major third <b id="Tv"></b><input type="range" id="T" min="370" max="415" step="0.01"></label>
+</section>
+<section>
+<h2>Every note on the lattice, round the octave</h2>
+<svg id="dial" viewBox="-130 -130 260 260"><g id="dt"></g><g id="dl"></g><g id="dd"></g></svg>
+<p id="count"></p>
+</section>
+<section>
+<h2>Commas: tap one to hear it</h2>
+<div id="commas"></div>
+</section>
+<section>
+<h2>Sounding</h2>
+<div id="info"></div>
+<div id="beats"></div>
+<div class="row"><button id="clear">Silence all</button>
+<div class="chips" id="lab"></div></div>
+</section>
+</aside>
+</main>
+<footer>
+<div><h3>Why the colours drift</h3><p>With pure intervals, four fifths up (C G D A E) and two octaves down lands 21.5¢ above the pure third C–E. That's the syntonic comma, 81:80. So no two places on the plane ever share a pitch, and the colours drift slowly and never repeat.</p></div>
+<div><h3>Temperament is folding</h3><p>Shrink each fifth by a quarter of that comma and the gap closes. The lattice folds along the comma's direction, and every C⁺ lands on a C. Equal temperament folds every comma at once, which leaves exactly twelve colours tiling the whole plane.</p></div>
+<div><h3>Listen for it</h3><p>Sound C, E and G together in Just tuning, then press 12-TET: the chord glides into its familiar fast beating, about ten beats a second on the third. Tap the syntonic comma to hear two "C"s rubbing against each other.</p></div>
+</footer>
+<script>
+{
+const $=s=>document.querySelector(s), NS='http://www.w3.org/2000/svg';
+const lg=x=>1200*Math.log2(x);
+const P5=lg(1.5),M3=lg(1.25);
+const presets=[
+ {name:'Just',F:P5,T:M3,note:'Pure fifths, pure thirds. No commas vanish: every node is a different pitch.'},
+ {name:'Pythagorean',F:P5,T:4*P5-2400,note:'Thirds stacked from four pure fifths. The syntonic comma vanishes, so the thirds grind.'},
+ {name:'¼-comma meantone',F:(2400+M3)/4,T:M3,note:'Fifths narrowed by a quarter comma so four of them make a pure third. The syntonic comma vanishes.'},
+ {name:'Augmented',F:P5,T:400,note:'Pure fifths, but three thirds make an octave. Only the lesser diesis vanishes.'},
+ {name:'19-TET',F:1200*11/19,T:1200*6/19,note:'Nineteen equal steps. The syntonic comma vanishes, and nineteen colours tile the plane.'},
+ {name:'12-TET',F:700,T:400,note:'Every comma here vanishes. The plane folds to twelve colours.'}
+];
+const commas=[
+ {name:'Syntonic comma',r:'81/80',v:[4,-1],from:[0,0]},
+ {name:'Pythagorean comma',r:'531441/524288',v:[12,0],from:[-6,0]},
+ {name:'Lesser diesis',r:'128/125',v:[0,-3],from:[0,2]},
+ {name:'Diaschisma',r:'2048/2025',v:[-4,-2],from:[2,1]},
+ {name:'Schisma',r:'32805/32768',v:[8,1],from:[-4,0]},
+ {name:'Greater diesis',r:'648/625',v:[4,-4],from:[-2,2]}
+];
+let F=P5,T=M3,mode='Names',on=new Set(['0,0','0,1','1,0']),hov=null,pick=null;
+const mod=(x,m)=>((x%m)+m)%m;
+const pc=(a,b)=>mod(a*F+b*T,1200);
+const res=(a,b)=>{const x=a*F+b*T;return x-1200*Math.round(x/1200)};
+const hue=c=>`hsl(${(c/1200*360).toFixed(1)} 72% 62%)`;
+const L='FCGDAEB';
+function nm(a,b){const i=a+4*b+1,k=Math.floor(i/7),c=-b;
+ return [L[mod(i,7)]+(k>0?'♯'.repeat(k):'♭'.repeat(-k)), c?(c>0?'+':'−')+(Math.abs(c)>1?Math.abs(c):''):''];}
+const sup=s=>String(s).replace(/./g,ch=>'⁰¹²³⁴⁵⁶⁷⁸⁹'['0123456789'.indexOf(ch)]||(ch=='-'?'⁻':ch));
+function ratio(a,b){let n=1,d=1;a>=0?n*=3**a:d*=3**-a;b>=0?n*=5**b:d*=5**-b;while(n>=2*d)d*=2;while(n<d)n*=2;return [n,d];}
+function rtxt(a,b){const [n,d]=ratio(a,b),s=n+'/'+d;return s.length<=9?s:'3'+sup(a)+'·5'+sup(b);}
+const plain=(a,b)=>nm(a,b).join('');
+
+/* lattice geometry */
+const DX=74,DY=DX*Math.sqrt(3)/2,R=26,XM=9.5*DX,BM=5;
+const nodes=[],byK=new Map();
+for(let b=-BM;b<=BM;b++)for(let a=Math.ceil((-XM-b*DX/2)/DX);a<=Math.floor((XM-b*DX/2)/DX);a++){
+ const n={a,b,k:a+','+b,x:a*DX+b*DX/2,y:-b*DY};nodes.push(n);byK.set(n.k,n);}
+const mk=(t,at,p)=>{const e=document.createElementNS(NS,t);for(const k in at)e.setAttribute(k,at[k]);p&&p.appendChild(e);return e};
+const tris=[];
+for(const n of nodes){
+ for(const [da,db] of [[1,0],[0,1],[1,-1]]){const m=byK.get((n.a+da)+','+(n.b+db));if(m)mk('line',{class:'e',x1:n.x,y1:n.y,x2:m.x,y2:m.y},$('#edges'));}
+ for(const [kind,ks] of [['major',[[1,0],[0,1]]],['minor',[[1,0],[1,-1]]]]){
+  const m=ks.map(([da,db])=>byK.get((n.a+da)+','+(n.b+db)));if(m.some(x=>!x))continue;
+  const all=[n,...m];tris.push({kind,root:n,keys:all.map(x=>x.k),el:mk('polygon',{class:'t',points:all.map(p=>p.x+','+p.y).join(' ')},$('#tris'))});}
+}
+for(const n of nodes){
+ const g=mk('g',{class:'n',transform:`translate(${n.x} ${n.y})`,tabindex:0,role:'button','data-k':n.k},$('#nodes'));
+ mk('circle',{class:'twin',r:R+7},g);n.c=mk('circle',{class:'b',r:R},g);mk('circle',{class:'ring',r:R+4},g);
+ n.t=mk('text',{y:5},g);n.g=g;
+}
+const dial=[];for(const n of nodes)dial.push(mk('line',{'stroke-width':2,opacity:.55},$('#dl')));
+for(let i=0;i<12;i++){const t=(i/12)*2*Math.PI-Math.PI/2;
+ mk('line',{x1:92*Math.cos(t),y1:92*Math.sin(t),x2:100*Math.cos(t),y2:100*Math.sin(t),stroke:'currentColor','stroke-width':1.5,style:'color:var(--mute)'},$('#dt'));
+ const tx=mk('text',{x:116*Math.cos(t),y:116*Math.sin(t)+5},$('#dt'));tx.textContent=['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'][i];}
+mk('circle',{r:90,fill:'none',stroke:'currentColor',style:'color:var(--line)','stroke-width':1.5},$('#dt'));
+
+/* view */
+const svg=$('#lat'),world=$('#world');let pan={x:0,y:0};
+function place(){const w=svg.clientWidth,h=svg.clientHeight;
+ pan.x=Math.max(-XM+w/2-DX,Math.min(XM-w/2+DX,pan.x));pan.y=Math.max(-BM*DY,Math.min(BM*DY,pan.y));
+ if(w>2*XM)pan.x=0;world.setAttribute('transform',`translate(${w/2+pan.x} ${h/2+pan.y})`);}
+const ro=new ResizeObserver(place);ro.observe(svg);
+
+function labels(){for(const n of nodes){
+ if(mode=='Names'){const [s,m]=nm(n.a,n.b);n.t.textContent=s;if(m){const ts=mk('tspan',{dy:-7,'font-size':13},n.t);ts.textContent=m;}n.t.setAttribute('class','');}
+ else{n.t.textContent=mode=='Ratios'?rtxt(n.a,n.b):pc(n.a,n.b).toFixed(1);n.t.setAttribute('class','s');}}}
+
+function draw(){
+ const set=new Set();
+ nodes.forEach((n,i)=>{const c=pc(n.a,n.b),col=hue(c);n.c.setAttribute('fill',col);
+  if(mode=='Cents')n.t.textContent=c.toFixed(1);
+  const t=c/1200*2*Math.PI-Math.PI/2,l=dial[i];
+  l.setAttribute('x1',72*Math.cos(t));l.setAttribute('y1',72*Math.sin(t));l.setAttribute('x2',88*Math.cos(t));l.setAttribute('y2',88*Math.sin(t));l.setAttribute('stroke',col);
+  set.add(Math.round(c*20)%24000);});
+ $('#count').innerHTML=`${nodes.length} notes on the lattice<br><b>${set.size}</b> different pitch${set.size==1?'':'es'}`;
+ $('#Fv').textContent=F.toFixed(2)+'¢';$('#Tv').textContent=T.toFixed(2)+'¢';$('#F').value=F;$('#T').value=T;
+ const pr=presets.find(p=>Math.abs(p.F-F)<.006&&Math.abs(p.T-T)<.006);
+ for(const b of document.querySelectorAll('#presets button'))b.setAttribute('aria-pressed',pr&&b.textContent==pr.name);
+ $('#pnote').textContent=pr?pr.note:'Your own tuning: fifth '+(F-P5>=0?'+':'')+(F-P5).toFixed(2)+'¢ and third '+(T-M3>=0?'+':'')+(T-M3).toFixed(2)+'¢ from pure.';
+ commas.forEach((c,i)=>{let r=res(...c.v);const z=Math.abs(r)<.05,el=cEls[i];el.classList.toggle('z',z);
+  el.querySelector('b').textContent=z?'vanished':(r>0?'+':'−')+Math.abs(r).toFixed(2)+'¢';
+  el.querySelector('i').style.width=Math.min(100,Math.abs(r)/65*100)+'%';});
+ twins();sounding();retune();
+}
+function twins(){const k=hov||pick;const h=k&&byK.get(k);const c=h&&pc(h.a,h.b);
+ for(const n of nodes){const d=h?Math.abs(pc(n.a,n.b)-c):99;n.g.classList.toggle('tw',!!h&&n!==h&&Math.min(d,1200-d)<.05);}
+ info();}
+function info(){const k=hov||pick||[...on].pop();const n=k&&byK.get(k);
+ if(!n){$('#info').innerHTML='<p class="muted">Tap a note on the lattice.</p>';return;}
+ const c=pc(n.a,n.b),et=c-100*Math.round(c/100),tw=nodes.filter(m=>m!==n&&Math.min(Math.abs(pc(m.a,m.b)-c),1200-Math.abs(pc(m.a,m.b)-c))<.05).length;
+ const [nn,d]=ratio(n.a,n.b);
+ $('#info').innerHTML=`<div class="big">${plain(n.a,n.b)} <span>${nn}/${d}</span></div><span>${c.toFixed(2)}¢ · ${et>=0?'+':'−'}${Math.abs(et).toFixed(1)}¢ from the nearest piano key · ${tw?tw+' other place'+(tw>1?'s':'')+' on the lattice share'+(tw>1?'':'s')+' this pitch':'no other node has this pitch'}</span>`;}
+const BASE=261.6256;
+const fr=k=>{const n=byK.get(k);return BASE*2**(pc(n.a,n.b)/1200)};
+function near(f1,f2){let best=null;for(let q=1;q<=6;q++)for(let p=q;p<=Math.min(2*q,8);p++){
+ let g=(x,y)=>y?g(y,x%y):x;if(g(p,q)!=1)continue;const d=Math.abs(lg(f2/f1)-lg(p/q));if(!best||d<best.d)best={p,q,d};}
+ return best.d<35?best:null;}
+function sounding(){
+ for(const n of nodes){n.g.classList.toggle('on',on.has(n.k));n.g.setAttribute('aria-pressed',on.has(n.k));
+  n.g.setAttribute('aria-label',plain(n.a,n.b)+', '+pc(n.a,n.b).toFixed(1)+' cents');}
+ const ch=[];for(const t of tris){const o=t.keys.every(k=>on.has(k));t.el.classList.toggle('on',o);if(o)ch.push(t);}
+ const ks=[...on].sort((x,y)=>fr(x)-fr(y)),rows=[];
+ for(let i=0;i<ks.length;i++)for(let j=i+1;j<ks.length;j++){
+  const f1=fr(ks[i]),f2=fr(ks[j]),m=near(f1,f2),A=byK.get(ks[i]),B=byK.get(ks[j]);
+  const bt=m?Math.abs(m.q*f2-m.p*f1):null;
+  rows.push(`<div class="bt"><span>${plain(A.a,A.b)} – ${plain(B.a,B.b)} <small class="muted">${m?(m.d<.05?' pure ':' near ')+m.p+':'+m.q:'no simple ratio'}</small></span><b>${bt==null?'—':bt<.05?'still':bt.toFixed(1)+' beats/s'}</b></div>`);}
+ const chs=ch.map(t=>`<div class="bt"><span>${plain(t.root.a,t.root.b)} ${t.kind} triad</span><b></b></div>`);
+ $('#beats').innerHTML=rows.length?chs.join('')+rows.slice(0,15).join(''):'<p class="muted">Pairs of sounding notes and how fast they beat show up here.</p>';
+}
+
+/* audio */
+let ac=null,master,wave;const voices=new Map();
+function audio(){if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();
+ const comp=ac.createDynamicsCompressor();master=ac.createGain();master.gain.value=.45;master.connect(comp);comp.connect(ac.destination);
+ const amp=[0,1,.55,.38,.3,.24,.14,.09],re=new Float32Array(8),im=new Float32Array(amp);wave=ac.createPeriodicWave(re,im);}
+ if(ac.state=='suspended')ac.resume().catch(()=>{});}
+function sync(){if(!ac||$('#snd').getAttribute('aria-pressed')!='true'){for(const k of [...voices.keys()])stop(k);return;}
+ const t=ac.currentTime;
+ for(const k of on)if(!voices.has(k)){const n=byK.get(k),o=ac.createOscillator(),g=ac.createGain(),p=ac.createStereoPanner?ac.createStereoPanner():null;
+  o.setPeriodicWave(wave);o.frequency.value=fr(k);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.15,t+.08);
+  o.connect(g);if(p){p.pan.value=Math.max(-.8,Math.min(.8,n.x/(DX*8)));g.connect(p);p.connect(master);}else g.connect(master);
+  o.start(t);voices.set(k,{o,g});}
+ for(const k of [...voices.keys()])if(!on.has(k))stop(k);}
+function stop(k){const v=voices.get(k);if(!v)return;const t=ac.currentTime;v.g.gain.cancelScheduledValues(t);v.g.gain.setTargetAtTime(0,t,.07);v.o.stop(t+.6);voices.delete(k);}
+function retune(){if(!ac)return;const t=ac.currentTime;for(const [k,v] of voices)v.o.frequency.setTargetAtTime(fr(k),t,.03);}
+function soundOn(){audio();$('#snd').setAttribute('aria-pressed','true');$('#snd').textContent='Sound on';sync();}
+$('#snd').onclick=()=>{if($('#snd').getAttribute('aria-pressed')=='true'){$('#snd').setAttribute('aria-pressed','false');$('#snd').textContent='Sound off';sync();}else soundOn();};
+
+/* comma path */
+function comma(i){pick=null;hov=null;const c=commas[i];
+ if(i==null||cur===i){cur=null;$('#cp').setAttribute('d','');for(const e of cEls)e.setAttribute('aria-pressed',false);draw();return;}
+ cur=i;const A=byK.get(c.from.join(',')),B=byK.get((c.from[0]+c.v[0])+','+(c.from[1]+c.v[1]));
+ on=new Set([A.k,B.k]);pick=B.k;
+ $('#cp').setAttribute('d',`M${A.x} ${A.y}L${B.x} ${B.y}`);
+ cEls.forEach((e,j)=>e.setAttribute('aria-pressed',j==i));
+ pan.x=-(A.x+B.x)/2;pan.y=-(A.y+B.y)/2;place();soundOn();draw();}
+let cur=null;
+const cEls=commas.map((c,i)=>{const b=document.createElement('button');b.className='cm';b.setAttribute('aria-pressed','false');
+ b.innerHTML=`<span>${c.name} <small>${c.r}</small></span><b></b><span class="bar"><i></i></span>`;b.onclick=()=>comma(i);$('#commas').appendChild(b);return b;});
+
+/* presets, sliders, labels */
+let anim=0,fin=0;
+function go(p){cancelAnimationFrame(anim);const F0=F,T0=T,t0=performance.now(),D=matchMedia('(prefers-reduced-motion: reduce)').matches?0:1100;
+ const step=now=>{const u=D?Math.min(1,(now-t0)/D):1,e=u<.5?2*u*u:1-((-2*u+2)**2)/2;F=F0+(p.F-F0)*e;T=T0+(p.T-T0)*e;if(u>=1){F=p.F;T=p.T;}draw();if(u<1)anim=requestAnimationFrame(step);};
+ anim=requestAnimationFrame(step);clearTimeout(fin);fin=setTimeout(()=>{cancelAnimationFrame(anim);F=p.F;T=p.T;draw();},D+80);}
+for(const p of presets){const b=document.createElement('button');b.textContent=p.name;b.onclick=()=>go(p);$('#presets').appendChild(b);}
+$('#F').oninput=e=>{cancelAnimationFrame(anim);clearTimeout(fin);F=+e.target.value;draw();};
+$('#T').oninput=e=>{cancelAnimationFrame(anim);clearTimeout(fin);T=+e.target.value;draw();};
+for(const m of ['Names','Ratios','Cents']){const b=document.createElement('button');b.textContent=m;b.onclick=()=>{mode=m;for(const x of document.querySelectorAll('#lab button'))x.setAttribute('aria-pressed',x==b);labels();draw();};b.setAttribute('aria-pressed',m==mode);$('#lab').appendChild(b);}
+$('#clear').onclick=()=>{on.clear();pick=null;if(cur!=null)comma(cur);sync();draw();};
+
+/* pointer: pan or toggle */
+function toggle(k){if(cur!=null){cur=null;$('#cp').setAttribute('d','');for(const e of cEls)e.setAttribute('aria-pressed',false);}
+ on.has(k)?on.delete(k):on.add(k);pick=k;soundOn();draw();}
+let down=null;
+svg.addEventListener('pointerdown',e=>{const g=e.target.closest('.n');down={x:e.clientX,y:e.clientY,px:pan.x,py:pan.y,k:g&&g.dataset.k,moved:false};});
+svg.addEventListener('pointermove',e=>{
+ if(down){const dx=e.clientX-down.x,dy=e.clientY-down.y;if(!down.moved&&Math.hypot(dx,dy)>6){down.moved=true;svg.setPointerCapture(e.pointerId);svg.classList.add('drag');}
+  if(down.moved){pan.x=down.px+dx;pan.y=down.py+dy;place();}return;}
+ if(e.pointerType=='mouse'){const g=e.target.closest('.n'),k=g&&g.dataset.k;if(k!=hov){hov=k;twins();}}});
+const up=e=>{if(down&&!down.moved&&down.k)toggle(down.k);down=null;svg.classList.remove('drag');};
+svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',()=>{down=null;svg.classList.remove('drag');});
+svg.addEventListener('pointerleave',e=>{if(e.pointerType=='mouse'&&!down){hov=null;twins();}});
+svg.addEventListener('keydown',e=>{const g=e.target.closest('.n');if(g&&(e.key=='Enter'||e.key==' ')){e.preventDefault();toggle(g.dataset.k);}});
+svg.addEventListener('focusin',e=>{const g=e.target.closest('.n');if(g){hov=g.dataset.k;twins();}});
+
+labels();place();draw();
+window.__lat={get F(){return F},get T(){return T},go:i=>go(presets[i]),pc,res,nodes,on,near,fr};
+}
+</script>
+</body>
+</html>

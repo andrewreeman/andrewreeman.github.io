@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Marginalia</title>
+<meta name="claude:search" content="A short story told entirely through notes written in the margins of a library pocket guide to mosses, by five readers over sixty-five years. The reader turns through the book's pages and date-due slip, reading the printed text alongside handwritten notes in pencil, biro, gel pen and fountain pen. Epistolary fiction set as a typeset book on green library cloth with violet date stamps.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IM+Fell+DW+Pica:ital@0;1&family=IM+Fell+English+SC&family=Patrick+Hand&family=Kalam:wght@300;400&family=Caveat:wght@500&family=Gochi+Hand&family=Courier+Prime&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--cloth:light-dark(#2f4a2c,#18261a);--cloth2:light-dark(#3a5935,#1f3221);
+--paper:light-dark(#fbfaf4,#232821);--print:light-dark(#1f1d1a,#dcd8cc);--rule:light-dark(#d9d4c4,#3b4237);
+--stamp:light-dark(#5a3f9e,#b6a2f2);
+--tom:light-dark(#6d6d6d,#a9a9a6);--ruth:light-dark(#1f45a8,#8fb0ff);--marg:light-dark(#7a3b1d,#e0a27c);
+--jas:light-dark(#0f7a43,#5fd69a);--ruth2:light-dark(#111,#f1eee6);--gilt:#d8c27a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--cloth);color:var(--print);font:17px/1.6 "IM Fell DW Pica",Georgia,serif;overflow-x:clip;
+background-image:repeating-linear-gradient(45deg,transparent 0 3px,rgb(255 255 255/.025) 3px 4px),repeating-linear-gradient(-45deg,transparent 0 3px,rgb(0 0 0/.05) 3px 4px)}
+.hand{font-size:1.18em;line-height:1.25}
+.tom{font-family:"Patrick Hand",cursive;color:var(--tom)}
+.ruth{font-family:Kalam,cursive;font-weight:300;color:var(--ruth)}
+.marg{font-family:Caveat,cursive;font-weight:500;color:var(--marg);font-size:1.32em}
+.jas{font-family:"Gochi Hand",cursive;color:var(--jas)}
+.ruth2{font-family:Kalam,cursive;font-weight:400;color:var(--ruth2)}
+
+header{max-width:1240px;margin:auto;padding:clamp(28px,6vw,72px) 20px 40px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(24px,5vw,64px);align-items:center;color:#f3efe2}
+header h1{font:400 clamp(44px,8vw,96px)/1.0 "IM Fell English SC",serif;margin:0 0 14px;color:var(--gilt);text-shadow:0 1px 0 rgb(0 0 0/.5),0 -1px 0 rgb(255 255 255/.12)}
+header p{max-width:34em;margin:0 0 12px;color:#e6e1d0}
+header .by{font-style:italic;color:#c9c3ad}
+
+.slip{background:light-dark(#f6efd9,#2b2a22);color:var(--print);padding:18px 18px 22px;border-radius:2px;box-shadow:0 14px 30px rgb(0 0 0/.35);transform:rotate(1.2deg);position:relative;font-family:"Courier Prime",monospace}
+.slip h2{font:400 15px/1.3 "IM Fell English SC",serif;text-align:center;margin:0 0 2px;color:var(--print)}
+.slip .sub{font:italic 13px/1.3 "IM Fell DW Pica",serif;text-align:center;margin:0 0 12px;border-bottom:1px solid var(--rule);padding-bottom:10px}
+.dates{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 10px;border-top:1px solid var(--rule)}
+.dates div{border-bottom:1px solid var(--rule);height:32px;display:flex;align-items:center;justify-content:center}
+.st{color:var(--stamp);font:700 13px/1 "Courier Prime",monospace;letter-spacing:.06em;opacity:.85;display:inline-block}
+.wd{position:absolute;left:30%;bottom:28px;border:3px double var(--stamp);color:var(--stamp);font:700 22px/1 "Courier Prime",monospace;padding:4px 10px;transform:rotate(-14deg);opacity:.75}
+.wd::after{content:"";position:absolute;left:-8%;right:-8%;top:50%;border-top:3px solid var(--jas);transform:rotate(4deg)}
+.slip .n{position:absolute;right:-6px;bottom:-34px;transform:rotate(-3deg);max-width:15em;text-align:right}
+.receipt{position:absolute;right:-18px;top:-64px;width:150px;background:light-dark(#fff,#3a3d39);color:var(--print);font:11px/1.35 "Courier Prime",monospace;padding:8px 10px;transform:rotate(7deg);box-shadow:0 4px 12px rgb(0 0 0/.25)}
+@media (prefers-reduced-motion:no-preference){
+ .st,.wd{animation:thud .28s cubic-bezier(.2,1.6,.4,1) both;animation-delay:calc(var(--i)*90ms + 300ms)}
+ .receipt{animation:drop .6s ease-out both;animation-delay:1.9s}
+ @keyframes thud{from{opacity:0;transform:scale(1.8) rotate(var(--r,0deg))}to{transform:scale(1) rotate(var(--r,0deg))}}
+ @keyframes drop{from{opacity:0;transform:translateY(-30px) rotate(14deg)}}
+}
+
+nav{max-width:1240px;margin:0 auto 28px;padding:0 20px;display:flex;gap:8px;flex-wrap:wrap}
+nav a{color:#f3efe2;font:15px "IM Fell DW Pica",serif;text-decoration:none;padding:10px 14px;border:1px solid rgb(255 255 255/.22);border-radius:3px;min-height:44px;display:inline-flex;align-items:center}
+nav a:hover,nav a:focus-visible{background:var(--cloth2);outline:2px solid var(--gilt);outline-offset:1px}
+
+main{max-width:1240px;margin:auto;padding:0 16px 80px;display:grid;gap:36px}
+.page{background:var(--paper);box-shadow:0 18px 40px rgb(0 0 0/.35),inset 0 0 70px rgb(120 100 50/.07);padding:clamp(22px,5vw,60px) clamp(18px,5vw,64px);position:relative;scroll-margin-top:20px}
+.folio{position:absolute;top:18px;right:24px;font:italic 14px "IM Fell DW Pica",serif;color:light-dark(#8a8473,#8c8b80)}
+.page h2{font:400 clamp(24px,3.4vw,34px)/1.1 "IM Fell English SC",serif;margin:0 0 22px;letter-spacing:.02em}
+.row{display:grid;grid-template-columns:minmax(0,38em) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:start;margin-bottom:12px}
+.row>p{margin:0 0 14px;text-align:justify;hyphens:auto}
+.row>p:first-child::first-letter{}
+.notes{display:grid;gap:16px;padding-top:2px}
+.notes:empty{display:none}
+.notes>div{transform:rotate(var(--r,-1.5deg));transform-origin:left top}
+.notes>div p{margin:0 0 6px}
+.label{display:inline-block;border:1px solid var(--rule);padding:10px 14px;font:italic 15px "IM Fell DW Pica",serif;text-align:center;max-width:30em}
+.cap{font-variant:small-caps;letter-spacing:.04em}
+s{text-decoration-color:var(--ruth);text-decoration-thickness:2px}
+.arrow{display:block;width:80px;height:26px;margin:-2px 0 2px}
+
+.specimen{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:center;margin:8px 0 26px}
+.specimen svg{width:100%;max-width:340px;height:auto;display:block}
+.tag{background:light-dark(#f2ead3,#36342b);border:1px solid var(--rule);padding:10px 14px;transform:rotate(-2deg);max-width:17em;box-shadow:0 2px 6px rgb(0 0 0/.12)}
+.tag .ruth{display:block;margin-bottom:-4px}
+
+.end{color:#e6e1d0;text-align:center;font:italic 16px "IM Fell DW Pica",serif;padding:8px 20px 60px}
+.end b{font:400 22px "IM Fell English SC",serif;color:var(--gilt);display:block;margin-bottom:6px}
+
+@media (max-width:820px){
+ header{grid-template-columns:minmax(0,1fr)}
+ .slip{margin:20px 14px 40px}
+ .row{grid-template-columns:minmax(0,1fr);gap:4px}
+ .notes{padding:0 0 18px 18px;border-left:2px dotted var(--rule);margin-left:4px}
+ .specimen{grid-template-columns:minmax(0,1fr)}
+ .receipt{right:-6px}
+}
+</style>
+<script src="/experiments/back-link.js" defer></script>
+</head>
+<body>
+
+<header>
+ <div>
+  <h1>Marginalia</h1>
+  <p>Five people borrowed the same small library book over sixty-five years: a pocket guide to mosses from 1957. None of them should have written in it, and all of them did.</p>
+  <p>Read the printed text, then the margins. The story is in the margins.</p>
+  <p class="by">A short story in six borrowings</p>
+ </div>
+ <div class="slip" aria-label="The book's date-due slip">
+  <div class="receipt">ASHBY MOOR LIBRARY<br>Self-service receipt<br>--------------<br>Mosses of wet places<br>Due: 02 Jan 2027<br>--------------<br>Thank you for<br>using your library</div>
+  <h2>Ashby Moor Branch Library</h2>
+  <p class="sub">This book is due for return on the last date stamped below</p>
+  <div class="dates" id="dates"></div>
+  <span class="wd st" style="--i:13;--r:-14deg">WITHDRAWN</span>
+  <div class="n jas hand">found this in the 10p sale box. un-withdrawn it. ur welcome</div>
+ </div>
+</header>
+
+<nav class="scroll" aria-label="Pages">
+ <a href="#cover">Inside cover</a><a href="#p1">To the reader</a><a href="#p7">Where to look</a><a href="#p12">Two mistakes</a><a href="#p14">Drying and waking</a><a href="#p22">On collecting</a>
+</nav>
+
+<main>
+
+<section class="page" id="cover">
+ <span class="folio">inside front cover</span>
+ <div class="row">
+  <div>
+   <div class="label"><span class="cap">Ashby Moor Branch Library</span><br>Readers are earnestly requested not to write in, mark, or otherwise damage the books.</div>
+   <p style="margin-top:30px;text-align:left"><span class="cap" style="font-size:1.4em">Mosses of Wet Places</span><br><i>A pocket guide for the field, with eleven line drawings</i><br>by H. R. Pellow<br><span style="font-size:.9em">Brackwater &amp; Sons, 1957</span></p>
+  </div>
+  <div class="notes">
+   <div class="tom hand" style="--r:-3deg"><p>sorry</p></div>
+   <div class="tom hand" style="--r:1deg"><p>THIS BOOK BELONGS TO Tom Dunmore age 10, 4 Mill Row (but really the library)</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="page" id="p1">
+ <span class="folio">page 1</span>
+ <h2>To the reader</h2>
+ <div class="row">
+  <p>There is a kind of patience that belongs only to mosses. They were here before the flowering plants, before the ferns had properly made up their minds, and they will very likely be here after. They have no roots to speak of, no flowers at all, and no particular ambitions. What they ask for is wet and time, and they are not fussy about the order in which these arrive.</p>
+  <div class="notes"></div>
+ </div>
+ <div class="row">
+  <p>This little book is for the walker who has stopped, for whatever reason, and looked down. It will not make a botanist of you. It may make you late.</p>
+  <div class="notes">
+   <div class="tom hand" style="--r:-2deg"><p>I am late ALL THE TIME now</p></div>
+   <div class="jas hand" style="--r:1.5deg"><p>made me late for registration. thanks pellow</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="page" id="p7">
+ <span class="folio">page 7</span>
+ <h2>Where to look</h2>
+ <div class="row">
+  <p>Mosses favour the places that the rest of us hurry past: the north face of a wall, the mortar of an old bridge, the lip of a drain. They are not interested in views.</p>
+  <div class="notes"></div>
+ </div>
+ <div class="row">
+  <p>Best of all is moving water that has been made to go somewhere it did not choose. A culvert, a weir, a mill-race: wherever a stream is narrowed and spills, the splash keeps the stones constantly damp, and here you will find mosses in a profusion that would embarrass a rain-forest. Go in boots.</p>
+  <div class="notes">
+   <div class="tom hand" style="--r:-2deg">
+    <svg class="arrow" viewBox="0 0 80 26" aria-hidden="true"><path d="M78 20 C55 4, 30 2, 6 14 M6 14 l9 -8 M6 14 l12 3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    <p>THE CULVERT behind Mill Row!! where Fallow Brook goes under the lane. there is more moss there than anywhere in the world</p>
+   </div>
+   <div class="tom hand" style="--r:2deg"><p>socks wet again. Mum furious</p></div>
+   <div class="ruth hand" style="--r:-1deg"><p>Checked. He's right: the Fallow Brook culvert is extraordinary. Fourteen species in one square yard. Is Tom still at Mill Row?</p><p>R.H., Botany dept., field survey, May '78</p></div>
+   <div class="marg" style="--r:.5deg"><p>Tom left Mill Row in 1974 when he married me. He would have liked to know someone checked.</p><p>Margaret Dunmore</p></div>
+   <div class="ruth2 hand" style="--r:-.5deg"><p>Margaret, I am so sorry. I'd have liked to meet him.</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="page" id="p12">
+ <span class="folio">page 12</span>
+ <h2>The two commonest mistakes</h2>
+ <div class="row">
+  <p>The beginner will call anything soft and green a <i>Sphagnum</i>. True <i>Sphagnum</i>, the bog-moss, is pale, spongy and holds water like a flannel: squeeze a handful and it will run. Its branches gather in a tuft at the top of the stem, which the books call a <i>capitulum</i> and which looks, to the irreverent, like a small mop.</p>
+  <div class="notes">
+   <div class="tom hand" style="--r:-2.5deg"><p>SPHAGNUM. found loads. pressed one, see p.22</p></div>
+  </div>
+ </div>
+ <div class="row">
+  <p><i>Polytrichum commune</i>, the common haircap, is another matter: a dark, stiff, upright moss like a forest seen from an aeroplane, each stem as tall as a matchstick or taller. In summer it carries its spore-capsules on long red stalks, each capsule wearing a hairy cap like a tiny bearskin. Squeeze it and nothing happens.</p>
+  <div class="notes">
+   <div class="ruth hand" style="--r:-1deg"><p>Tom, sorry, but if it's the one on p.22 that is Polytrichum. Look how stiff the leaves are. Still a very good find for ten.</p></div>
+   <div class="jas hand" style="--r:2deg"><p>ruth u didnt have to do him like that</p></div>
+   <div class="jas hand" style="--r:-1deg"><p>(it is polytrichum tho. zoomed in on my phone)</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="page" id="p14">
+ <span class="folio">page 14</span>
+ <h2>Drying and waking</h2>
+ <div class="row">
+  <p>Most plants, dried out, are dead. Many mosses are merely waiting. As the water leaves them they curl and darken and seem to wither, and in this state they may lie on a sunny wall through an entire summer, or in a herbarium drawer for a good deal longer.</p>
+  <div class="notes">
+   <div class="marg" style="--r:-1deg"><p>Tom used to read this bit out to me. I thought he was showing off. I think now he was explaining himself.</p></div>
+  </div>
+ </div>
+ <div class="row">
+  <p>Give them water and within the hour the leaves have spread, the green returned, and the business of living resumed as though nothing had happened. The botanist has a long word for this, and the naturalist a short one. The short one is patience.</p>
+  <div class="notes">
+   <div class="marg" style="--r:1deg"><p>He kept this book out for most of 1961 and they fined him four shillings and twopence. He was proud of that all his life.</p></div>
+   <div class="marg" style="--r:-.5deg"><p>He died in March. I came to see what he loved about wet socks.</p><p>Oct. 1994</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="page" id="p22">
+ <span class="folio">page 22</span>
+ <h2>On collecting</h2>
+ <div class="row">
+  <p>Take a little, never the whole cushion; a pinch from the edge will regrow in a season. Lay it between two sheets of newspaper under a heavy book (this one will not serve; it is too light) and leave it a fortnight. Label it at once with where, and when, and who. A specimen without a label is only a souvenir.</p>
+  <div class="notes">
+   <div class="tom hand" style="--r:2deg"><p>I used the big dictionary</p></div>
+  </div>
+ </div>
+
+ <div class="specimen">
+  <svg id="ghost" viewBox="0 0 340 300" role="img" aria-label="A faint brown stain on the page where a pressed moss stem once lay"></svg>
+  <div class="tag">
+   <span class="ruth hand">Polytrichum</span>
+   <span class="tom hand"><s>Sphagnum!</s><br>Fallow Brook culvert<br>1 July 1961<br>T. Dunmore</span>
+  </div>
+ </div>
+
+ <div class="row">
+  <div>
+   <div class="notes" style="padding:0">
+    <div class="marg" style="--r:-.6deg"><p>I went to look for the culvert. It's gone. They put Fallow Brook into a pipe in 1988 for the new estate, and the lane is a road now. I stood where I think it was. There was nothing to look down at.</p></div>
+   </div>
+  </div>
+  <div class="notes">
+   <div class="jas hand" style="--r:1.5deg"><p>the brook comes OUT of the pipe behind the co-op car park, theres a grate. theres moss on the grate. so it didnt go anywhere, it just went under</p></div>
+   <div class="jas hand" style="--r:-1deg"><p>doing this for geography coursework. this book is better than my coursework</p><p>— Jas, March 09</p></div>
+  </div>
+ </div>
+
+ <div class="row" style="margin-top:20px">
+  <div class="notes" style="padding:0">
+   <div class="ruth2 hand" style="--r:-.4deg">
+    <p>I am seventy-one. I recognised my own handwriting before I recognised the book.</p>
+    <p>The council took Fallow Brook out of its pipe this spring. They call it daylighting. Where the Co-op car park was there are stones now, and a little weir, and by September the stones had gone green at the edges. I took my granddaughter. She got her socks wet.</p>
+    <p>I have taken Tom's sprig and put it in a saucer of water on the kitchen windowsill. It is very probably nothing. But see p.14.</p>
+    <p>I'll bring the book back on time. Somebody should.</p>
+    <p>Ruth Hale, December 2026</p>
+   </div>
+  </div>
+  <div class="notes"></div>
+ </div>
+</section>
+
+</main>
+
+<p class="end"><b>The end</b>An original story. The people, the library, the brook and Mr Pellow's guide are invented; the mosses are real.</p>
+
+<script>
+{
+ const d=["3 JUN 1961","1 JUL 1961","29 JUL 1961","26 AUG 1961","23 SEP 1961","21 OCT 1961","18 NOV 1961","30 MAY 1978","13 JUN 1978","6 OCT 1994","3 NOV 1994","17 MAR 2009"];
+ const rot=[-3,2,-1,4,-2,1,-4,2,-1,3,-2,1];
+ const cells=d.map((t,i)=>`<div><span class="st" style="--i:${i};--r:${rot[i]}deg;transform:rotate(${rot[i]}deg)">${t}</span></div>`).join('')+'<div></div><div></div><div></div>';
+ document.getElementById('dates').innerHTML=cells;
+
+ // the ghost of a pressed haircap stem: a brown stain where the sprig lay for 65 years
+ const svg=document.getElementById('ghost');
+ let s='<defs><filter id="bl"><feGaussianBlur stdDeviation="1.2"/></filter><filter id="bl2"><feGaussianBlur stdDeviation="7"/></filter></defs>';
+ s+='<ellipse cx="170" cy="150" rx="70" ry="130" transform="rotate(-24 170 150)" fill="#a8803c" opacity=".10" filter="url(#bl2)"/>';
+ let p='M120 270 C135 200, 160 120, 215 30';
+ let leaves='';
+ for(let i=0;i<26;i++){
+  const t=i/26, x=120+t*95+Math.sin(t*3)*6, y=270-t*240, len=24-t*12;
+  for(const side of [-1,1]){
+   const a=(-60+side*42)*Math.PI/180;
+   leaves+=`M${x.toFixed(1)} ${y.toFixed(1)} l${(Math.cos(a)*len*side*side).toFixed(1)} ${(Math.sin(a)*len).toFixed(1)} `;
+  }
+ }
+ s+=`<g fill="none" stroke="#8a6630" stroke-linecap="round" opacity=".38" filter="url(#bl)"><path d="${p}" stroke-width="4"/><path d="${leaves}" stroke-width="2"/></g>`;
+ svg.innerHTML=s;
+}
+</script>
+</body>
+</html>
