@@ -9,11 +9,10 @@ interactive explainers), Notes (everything else), About.
 
 ## Commands
 
-Astro needs Node 22 (`.node-version`). The system Node may be older; a Node 22 is
-installed in `~/.n`, so put it first on the PATH:
+Node comes from fnm, which switches to the version in `.node-version` (26) on `cd`;
+CI reads the same file.
 
 ```bash
-export PATH=$HOME/.n/bin:$PATH
 npm run dev          # http://localhost:4321, live reload (or ./start.sh)
 npm run build        # static site into dist/
 npm run check        # astro check: types and the content schema
