@@ -33,9 +33,26 @@ Astro 7's `dev` and `preview` servers run in the background; stop them with
 - `src/data/experiments.ts`: toys and experiments. Only entries with a `url` are shown.
 - `src/layouts/`, `src/components/`, `src/styles/global.css`: design tokens are the
   CSS variables at the top of `global.css`.
-- `public/`: served as is. `sql-engine/` (interactive explainers), `selin*.html`
+- `public/`: served as is. `sql-engine/` (interactive explainers), `experiments/`
+  (copies of finished claude-playground experiments, see below), `selin*.html`
   (an old game, frozen as Jekyll's built HTML), `media/` (download zips),
   `spectral_suite_publish.json`, `CNAME`.
+
+## Experiments
+
+The `/experiments/` page lists `src/data/experiments.ts`. To publish another
+experiment from the claude-playground repo:
+
+1. Copy its page (and any files it loads) into `public/experiments/<name>/`,
+   served at `/experiments/<name>/`. A page with outside dependencies beyond
+   Google Fonts, or that needs claude.ai to work, needs changing first.
+2. Add `<script src="/experiments/back-link.js" defer></script>` before its
+   `</head>`: the bar with a link back to `/experiments/`.
+3. Give its entry in `experiments.ts` the `url`, and `withClaude: false` if it
+   wasn't made with Claude (the page's subtitle follows).
+
+`npm run dev` doesn't serve a folder's `index.html` from `public/`; try these with
+`npm run build` then `npm run preview`.
 
 ## Posts
 
