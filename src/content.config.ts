@@ -2,7 +2,7 @@ import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
 
-// Every post, converted from Jekyll's _posts/ by scripts/convert-posts.mjs,
+// Every post: the 68 converted from the Jekyll site in Dec 2026 (see git history),
 // plus new ones. Every field is optional: src/lib/posts.ts gives a post with
 // no title, date or permalink its defaults. A field that is present must be
 // well formed, and an unknown field (a typo such as `composr:`) fails the build.
