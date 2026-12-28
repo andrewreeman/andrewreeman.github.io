@@ -1,0 +1,14 @@
+.selin-green { background-color: #5b924c; }
+
+.jumbotron.selin-green { background-color: #5b924c; }
+
+.btn.selin-green { background-color: #5b924c; }
+
+/* hide spinner on numbers */
+input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+#puzzle-input-1 { width: 5vw; height: 10vw; }
+
+#puzzle-input-2 { width: 5vw; height: 10vw; }
+
+#puzzle-input-3 { width: 5vw; height: 10vw; }

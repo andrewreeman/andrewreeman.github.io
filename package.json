@@ -1,0 +1,17 @@
+{
+  "name": "andrewreeman-com",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check-urls": "node scripts/check-urls.mjs"
+  },
+  "devDependencies": {
+    "astro": "^7.5.3"
+  }
+}
