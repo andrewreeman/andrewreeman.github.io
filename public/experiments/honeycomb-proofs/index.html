@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Honeycomb proofs</title>
+<meta name="claude:search" content="A logic puzzle on a hexagonal honeycomb: each number counts the lit cells in itself and the six cells touching it, and you light cells until a six-fold snowflake appears. Every puzzle is generated so a chain of forced deductions solves it, which proves it has exactly one answer; hints explain the next forced step and the whole proof can be replayed. Pale ice cells on a deep night-blue board, like a hexagonal Minesweeper or mosaic puzzle.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@700&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0c1a2b;--ink:#e2eef9;--dim:#8ea6bf;--cell:#1d3350;--line:#2b4766;--lit:#e6f6ff;--dark:#060e18;--rose:#ff7a90;--panel:#122439}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:clamp(16px,3vw,36px) max(16px,4vw);display:grid;gap:clamp(16px,3vw,40px);grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){main{grid-template-columns:minmax(0,1.5fr) minmax(300px,1fr);align-items:start}}
+h1{font:700 clamp(32px,5vw,48px)/1.05 Sora,system-ui,sans-serif;margin:0 0 10px}
+p{margin:0 0 12px;max-width:62ch}
+#board{width:100%;max-height:82vh;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
+#board polygon{stroke:var(--bg);stroke-width:2.5;fill:var(--cell);transition:fill .15s}
+#board .on polygon{fill:var(--lit)}
+#board .off polygon{fill:var(--dark)}
+#board circle{fill:var(--line);display:none}
+#board .off circle{display:block}
+#board text{fill:var(--ink);font:600 17px Figtree,system-ui,sans-serif;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+#board .on text{fill:var(--bg)}
+#board .off text{fill:var(--dim)}
+#board .done text{opacity:.38}
+#board .err text{fill:var(--rose);font-weight:700}
+#board .on.err text{fill:#c2183c}
+#board .tgt polygon{stroke:var(--lit);stroke-width:3;stroke-dasharray:5 4}
+#board .src polygon{stroke:var(--rose);stroke-width:4;stroke-dasharray:none}
+#board .wrong polygon{stroke:var(--rose);stroke-width:4;stroke-dasharray:3 3}
+#board g{cursor:pointer}
+#flake{transform-origin:center;transform-box:fill-box}
+.won #flake{animation:spin 90s linear infinite}
+.won #board .off polygon,.won #board .unk polygon{fill:var(--bg)}
+.won #board circle,.won #board text{display:none}
+.won #board .on polygon{stroke:var(--bg)}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.won #flake{animation:none}#board polygon{transition:none}}
+aside{display:grid;gap:16px}
+.box{background:var(--panel);border-radius:14px;padding:16px 18px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+button,select{font:600 16px Figtree,system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--cell);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--dim)}
+button:focus-visible,select:focus-visible{outline:3px solid var(--rose);outline-offset:2px}
+button.main{background:var(--lit);color:var(--bg);border-color:var(--lit)}
+label{display:grid;gap:4px;font-size:14px;color:var(--dim);flex:1 1 130px}
+#say{min-height:4.8em;margin:0;font-size:16px}
+#say b{color:var(--rose)}
+#meta{font-size:14px;color:var(--dim);margin:8px 0 0}
+#log{margin:10px 0 0;padding-left:1.6em;max-height:220px;overflow:auto;font-size:14px;color:var(--dim)}
+#log li{margin-bottom:4px}
+.key{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--dim);margin-top:4px}
+.key span::before{content:"";display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:6px;vertical-align:-2px;background:var(--c)}
+</style>
+<script src="/experiments/back-link.js" defer></script>
+</head>
+<body>
+<main>
+<section id="wrap">
+  <svg id="board" role="img" aria-label="Hexagonal puzzle board"><g id="flake"></g></svg>
+</section>
+<aside>
+  <div>
+    <h1>Honeycomb proofs</h1>
+    <p>Each number counts the lit cells among itself and the six cells touching it. Light the right cells and a snowflake appears.</p>
+    <p>Tap a cell to cycle it through lit, dark and blank. Right-click marks it dark. Drag to paint.</p>
+    <div class="key"><span style="--c:var(--lit)">lit</span><span style="--c:var(--dark)">dark</span><span style="--c:var(--cell)">not decided</span></div>
+  </div>
+  <div class="box">
+    <p id="say">Every puzzle here was kept only because a chain of forced steps solves it. That chain is the proof that there is just one answer.</p>
+    <div class="row">
+      <button id="hint" class="main">Hint</button>
+      <button id="undo">Undo</button>
+      <button id="clear">Clear</button>
+    </div>
+    <p id="meta"></p>
+  </div>
+  <div class="box">
+    <div class="row">
+      <label>Size<select id="size"><option value="3">Small, 37 cells</option><option value="4" selected>Medium, 61 cells</option><option value="5">Large, 91 cells</option></select></label>
+      <label>Logic<select id="level"><option value="0">Gentle: one clue at a time</option><option value="1">Tricky: compare two clues</option></select></label>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button id="new">New puzzle</button>
+      <button id="proof">Watch the proof</button>
+    </div>
+    <ol id="log"></ol>
+  </div>
+</aside>
+</main>
+<script src="engine.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const svg = $('board'), flake = $('flake'), say = $('say'), log = $('log');
+const S = 30, SQ3 = Math.sqrt(3);
+let P, st, undo = [], nodes = [], playing = null, won = false;
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function hexPts(x, y) {
+  const r = S - 1;
+  return [0,1,2,3,4,5].map(k => { const a = Math.PI / 180 * (60 * k - 30); return (x + r * Math.cos(a)).toFixed(1) + ',' + (y + r * Math.sin(a)).toFixed(1); }).join(' ');
+}
+
+function build() {
+  const R = P.grid.R, W = SQ3 * S * (2 * R + 1) + 8, H = S * (3 * R + 2) + 8;
+  svg.setAttribute('viewBox', `${-W / 2} ${-H / 2} ${W} ${H}`);
+  flake.innerHTML = P.grid.cells.map((c, i) => {
+    const x = S * SQ3 * (c.q + c.r / 2), y = S * 1.5 * c.r;
+    const v = P.clues.has(i) ? P.clues.get(i) : '';
+    return `<g data-i="${i}"><polygon points="${hexPts(x, y)}"/>${v === '' ? `<circle cx="${x}" cy="${y}" r="3"/>` : ''}<text x="${x}" y="${y}">${v}</text></g>`;
+  }).join('');
+  nodes = [...flake.children];
+}
+
+function paint(hl) {
+  const g = P.grid;
+  nodes.forEach((n, i) => {
+    let cls = st[i] === 1 ? 'on' : st[i] === 0 ? 'off' : 'unk';
+    if (P.clues.has(i)) {
+      let on = 0, u = 0;
+      for (const j of g.cells[i].set) { if (st[j] === 1) on++; else if (st[j] === -1) u++; }
+      const v = P.clues.get(i);
+      if (on > v || on + u < v) cls += ' err'; else if (!u) cls += ' done';
+    }
+    if (hl) {
+      if (hl.src && hl.src.includes(i)) cls += ' src';
+      if (hl.tgt && hl.tgt.includes(i)) cls += ' tgt';
+      if (hl.wrong && hl.wrong.includes(i)) cls += ' wrong';
+    }
+    n.setAttribute('class', cls);
+  });
+  const left = st.filter(x => x === -1).length;
+  $('meta').textContent = `Puzzle ${P.seed} · ${P.clues.size} clues · ${left} cells undecided`;
+  checkWin();
+}
+
+function checkWin() {
+  const litOk = st.every((x, i) => (x === 1) === (P.sol[i] === 1));
+  const w = litOk && !playing;
+  if (w && !won) say.innerHTML = 'Solved. Every number is satisfied, and the proof says this snowflake was the only one possible.';
+  won = w;
+  document.body.classList.toggle('won', won);
+}
+
+function explain(d) {
+  const g = P.grid, n = d.cells.length, what = d.value ? 'lit' : 'dark';
+  const cellsWord = n === 1 ? 'cell' : 'cells';
+  if (d.kind === 'full') return d.v === 0
+    ? `A <b>0</b>: nothing in this group is lit, so the ${n} open ${cellsWord} ${n === 1 ? 'is' : 'are'} dark.`
+    : `This <b>${d.v}</b> already touches ${d.v} lit ${d.v === 1 ? 'cell' : 'cells'}, so ${n === 1 ? 'its last open cell is' : `the ${n} open cells around it are`} dark.`;
+  if (d.kind === 'starved') return `This <b>${d.v}</b> needs ${n === 1 ? 'its last open cell, so it is' : `every one of its ${n} open cells, so they are all`} lit.`;
+  const va = P.clues.get(d.clues[0]), vb = P.clues.get(d.clues[1]);
+  const out = d.onlyB === 0 ? 'none of its open cells lie' : d.onlyB === 1 ? 'only 1 of its open cells lies' : `only ${d.onlyB} of its open cells lie`;
+  const rest = n === 1 ? 'its last other open cell' : `its other ${n} open cells`;
+  if (d.value === 0) return `Compare the <b>${va}</b> with the <b>${vb}</b> beside it. The ${vb} still needs ${d.needB}, but ${out} outside the ${va}'s group, so at least ${d.sMin} of the ${d.shared} cells they share must be lit. That is all the ${va} still needs, so ${rest} ${n === 1 ? 'is' : 'are'} dark.`;
+  return `Compare the <b>${va}</b> with the <b>${vb}</b> beside it. The ${vb} needs only ${d.needB} more, so the ${d.shared} cells it shares with the ${va} hold at most ${d.needB} lit. The ${va} still needs ${d.needA}, so ${rest} must ${n === 1 ? 'be' : 'all be'} lit.`;
+}
+
+function plain(d) { return explain(d).replace(/<\/?b>/g, ''); }
+
+function newPuzzle(seed) {
+  stop();
+  const R = +$('size').value, pairs = $('level').value === '1';
+  P = Honey.generate(R, pairs, seed ?? Math.floor(Math.random() * 1e6));
+  st = new Array(P.grid.cells.length).fill(-1); undo = []; won = false; log.innerHTML = '';
+  build(); paint();
+  say.innerHTML = pairs
+    ? 'This one needs at least one step where two clues are compared. Single clues alone will get stuck.'
+    : 'Every step in this one comes from a single clue: either it is already full, or it needs every open cell.';
+}
+
+// ---- input: tap cycles, right-click marks dark, drag paints the same value
+let drag = null;
+function cellAt(x, y) { const e = document.elementFromPoint(x, y); const g = e && e.closest && e.closest('#flake > g'); return g ? +g.dataset.i : -1; }
+function setCell(i, v) { if (st[i] === v) return; drag.stroke.push([i, st[i]]); st[i] = v; paint(); }
+svg.addEventListener('contextmenu', e => e.preventDefault());
+svg.addEventListener('pointerdown', e => {
+  if (playing || won) return;
+  const i = cellAt(e.clientX, e.clientY); if (i < 0) return;
+  e.preventDefault();
+  const cur = st[i];
+  const v = e.button === 2 ? (cur === 0 ? -1 : 0) : (cur === -1 ? 1 : cur === 1 ? 0 : -1);
+  drag = { v, stroke: [] }; setCell(i, v);
+});
+svg.addEventListener('pointermove', e => { if (drag) { const i = cellAt(e.clientX, e.clientY); if (i >= 0) setCell(i, drag.v); } });
+addEventListener('pointerup', () => { if (drag) { if (drag.stroke.length) undo.push(drag.stroke); drag = null; } });
+
+$('undo').onclick = () => { if (playing) return; const s = undo.pop(); if (!s) return; for (let k = s.length - 1; k >= 0; k--) st[s[k][0]] = s[k][1]; won = false; paint(); };
+$('clear').onclick = () => { if (playing) return; const s = []; st.forEach((x, i) => { if (x !== -1) s.push([i, x]); }); if (s.length) undo.push(s); st.fill(-1); won = false; paint(); say.textContent = 'Board cleared.'; };
+
+$('hint').onclick = () => {
+  if (playing || won) return;
+  const wrong = st.map((x, i) => x !== -1 && x !== P.sol[i] ? i : -1).filter(i => i >= 0);
+  if (wrong.length) { paint({ wrong }); say.innerHTML = `${wrong.length === 1 ? 'The cell' : 'The ' + wrong.length + ' cells'} with the dashed rose outline ${wrong.length === 1 ? "doesn't" : "don't"} fit. Undo or tap ${wrong.length === 1 ? 'it' : 'them'} to change.`; return; }
+  const d = Honey.findDeduction(P.grid, st, P.clues, true);
+  if (!d) return;
+  paint({ src: d.clues, tgt: d.cells });
+  say.innerHTML = explain(d);
+};
+
+// ---- the proof: replay every forced step from a blank board
+function stop() { if (playing) { clearTimeout(playing); playing = null; $('proof').textContent = 'Watch the proof'; } }
+$('proof').onclick = () => {
+  if (playing) { stop(); paint(); say.textContent = 'Proof paused. The board shows how far it got.'; return; }
+  const run = Honey.solve(P.grid, P.clues, $('level').value === '1');
+  st.fill(-1); undo = []; won = false; log.innerHTML = '';
+  $('proof').textContent = 'Stop';
+  let k = 0;
+  const tick = () => {
+    if (k >= run.steps.length) {
+      playing = null; $('proof').textContent = 'Watch the proof'; paint();
+      say.innerHTML = `${run.steps.length} forced steps, no guesses. Since each step was the only possibility, this is the <b>only</b> answer.`;
+      return;
+    }
+    const d = run.steps[k++];
+    for (const i of d.cells) st[i] = d.value;
+    paint({ src: d.clues, tgt: d.cells });
+    say.innerHTML = `Step ${k}: ` + explain(d);
+    const li = document.createElement('li'); li.textContent = plain(d); log.appendChild(li); li.scrollIntoView({ block: 'nearest' });
+    playing = setTimeout(tick, calm ? 60 : 700);
+  };
+  playing = setTimeout(tick, 0);
+};
+
+$('new').onclick = () => newPuzzle();
+$('size').onchange = $('level').onchange = () => newPuzzle();
+addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key === 'z') { e.preventDefault(); $('undo').click(); } });
+
+// ---- keep a game across reloads of the page
+window.claude?.hot?.snapshot?.(() => P && { R: P.grid.R, pairs: P.usePairs, seed: P.seed, st });
+function start(data) {
+  if (data && data.seed != null) {
+    $('size').value = String(data.R); $('level').value = data.pairs ? '1' : '0';
+    newPuzzle(data.seed);
+    if (data.st && data.st.length === st.length) { st = data.st; paint(); }
+  } else newPuzzle(20261212);
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>

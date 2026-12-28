@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Frost</title>
+<meta name="claude:search" content="A toy where ice crystals grow across a dark window pane. Click anywhere on the glass to seed a new crystal and watch it branch outward, with six-fold snowflake symmetry or as free-form frost. Sliders set how fine or dense the branches are and how fast they grow. A generative art piece based on diffusion-limited aggregation.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@200;400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#081426;--glass:#0d2340;--ink:#e8f6ff;--dim:#8fb3cf;--ice:#bfe9ff;--acc:#6fe3ff}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Outfit,system-ui,sans-serif;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden}
+header,footer{padding:14px max(16px,4vw);display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline;justify-content:space-between}
+h1{margin:0;font-weight:200;font-size:clamp(34px,6vw,52px);line-height:1.05;letter-spacing:.02em}
+header p{margin:0;color:var(--dim)}
+main{position:relative;margin:0 max(16px,4vw);border-radius:14px;overflow:hidden;background:radial-gradient(120% 90% at 30% 20%,#14365c,var(--glass) 55%,#06101f);box-shadow:inset 0 0 0 1px #ffffff14,inset 0 0 80px #000a}
+canvas{display:block;width:100%;height:100%;cursor:crosshair;touch-action:manipulation}
+#stat{position:absolute;left:14px;bottom:10px;color:var(--dim);font-size:14px;pointer-events:none}
+footer{align-items:center}
+.grp{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center}
+label{display:flex;align-items:center;gap:10px;color:var(--dim);font-size:15px}
+input[type=range]{width:min(160px,38vw);accent-color:var(--acc);height:44px}
+button{font:500 15px Outfit,system-ui,sans-serif;color:var(--ink);background:#ffffff12;border:1px solid #ffffff26;border-radius:999px;min-height:44px;padding:0 18px;cursor:pointer}
+button:hover{background:#ffffff1f}
+button[aria-pressed=true]{background:var(--ice);color:var(--bg);border-color:var(--ice)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+</style>
+<script src="/experiments/back-link.js" defer></script>
+</head>
+<body>
+<header>
+  <h1>Frost</h1>
+  <p>Click the glass to seed a crystal.</p>
+</header>
+<main><canvas id="c" aria-label="Frosted window pane where ice crystals grow"></canvas><div id="stat"></div></main>
+<footer>
+  <div class="grp">
+    <label for="stick">Dense<input id="stick" type="range" min="0.04" max="1" step="0.01" value="0.55">Fine</label>
+    <label for="speed">Slow<input id="speed" type="range" min="1" max="20" step="1" value="8">Fast</label>
+  </div>
+  <div class="grp">
+    <button id="sym" aria-pressed="true">Six-fold</button>
+    <button id="clear">Clear</button>
+    <button id="fresh">New flake</button>
+  </div>
+</footer>
+<script>
+{
+const cv=document.getElementById('c'),ctx=cv.getContext('2d'),stat=document.getElementById('stat');
+const $=id=>document.getElementById(id);
+const G=2,still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const C=[Math.cos(0),Math.cos(Math.PI/3),Math.cos(2*Math.PI/3),Math.cos(Math.PI),Math.cos(4*Math.PI/3),Math.cos(5*Math.PI/3)];
+const S=[0,Math.sin(Math.PI/3),Math.sin(2*Math.PI/3),0,Math.sin(4*Math.PI/3),Math.sin(5*Math.PI/3)];
+let cols=0,rows=0,grid=new Int16Array(0),seeds=[],grains=0,sym=true,raf=0;
+
+function setup(keep){
+  const b=cv.getBoundingClientRect(),dpr=devicePixelRatio||1;
+  cv.width=Math.round(b.width*dpr);cv.height=Math.round(b.height*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  cols=Math.floor(b.width/G);rows=Math.floor(b.height/G);
+  grid=new Int16Array(cols*rows);seeds=[];grains=0;
+  ctx.clearRect(0,0,b.width,b.height);
+  show();
+}
+
+function dot(s,x,y){
+  const t=Math.min(1,Math.hypot(x-s.x,y-s.y)/s.max);
+  const r=Math.round(255-t*80),g=Math.round(255-t*28);
+  ctx.fillStyle=`rgba(${r},${g},255,.16)`;
+  ctx.fillRect(x*G-G,y*G-G,G*3,G*3);
+  ctx.fillStyle=`rgb(${r},${g},255)`;
+  ctx.fillRect(x*G,y*G,G,G);
+}
+
+function put(s,x,y){
+  if(x<0||y<0||x>=cols||y>=rows)return;
+  const i=y*cols+x;if(grid[i])return;
+  grid[i]=s.id;grains++;dot(s,x,y);
+}
+
+function freeze(s,x,y){
+  const dx=x-s.x,dy=y-s.y;
+  if(s.sym){
+    for(let k=0;k<6;k++){
+      put(s,s.x+Math.round(dx*C[k]-dy*S[k]),s.y+Math.round(dx*S[k]+dy*C[k]));
+      put(s,s.x+Math.round(dx*C[k]+dy*S[k]),s.y+Math.round(dx*S[k]-dy*C[k]));
+    }
+  }else put(s,x,y);
+  s.r=Math.max(s.r,Math.hypot(dx,dy));
+  if(s.r>=s.max)s.done=true;
+}
+
+function addSeed(x,y){
+  const max=Math.min(x,y,cols-1-x,rows-1-y,0.46*Math.min(cols,rows))-2;
+  if(max<8||seeds.length>=32000)return null;
+  const s={id:seeds.length+1,x,y,r:1,max,sym,done:false,wx:0,wy:0,live:false};
+  seeds.push(s);freeze(s,x,y);return s;
+}
+
+function near(x,y){
+  for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){
+    const a=x+i,b=y+j;
+    if(a>=0&&b>=0&&a<cols&&b<rows&&grid[b*cols+a])return true;
+  }
+  return false;
+}
+
+const D=[[1,0],[-1,0],[0,1],[0,-1]];
+function walk(s,n,stick){
+  for(;n>0;n--){
+    if(!s.live){const a=Math.random()*6.2832,R=s.r+6;s.wx=s.x+R*Math.cos(a);s.wy=s.y+R*Math.sin(a);s.live=true}
+    const d=Math.hypot(s.wx-s.x,s.wy-s.y);
+    if(d>s.r*1.6+30){s.live=false;continue}
+    if(d>s.r+5){const L=d-s.r-4,a=Math.random()*6.2832;s.wx+=L*Math.cos(a);s.wy+=L*Math.sin(a);continue}
+    const x=Math.round(s.wx),y=Math.round(s.wy);
+    if(x<1||y<1||x>=cols-1||y>=rows-1){s.live=false;continue}
+    if(near(x,y)&&Math.random()<stick){freeze(s,x,y);s.live=false;if(s.done)return;continue}
+    const m=D[Math.random()*4|0],nx=x+m[0],ny=y+m[1];
+    if(!grid[ny*cols+nx]){s.wx=nx;s.wy=ny}else{s.wx=x;s.wy=y}
+  }
+}
+
+function tick(budget){
+  const act=seeds.filter(s=>!s.done);
+  if(!act.length)return false;
+  const per=Math.ceil(budget/act.length),stick=+$('stick').value;
+  for(const s of act)walk(s,per,stick);
+  return true;
+}
+
+function grow(s){
+  let guard=0;
+  while(!s.done&&guard++<4000)walk(s,2000,+$('stick').value);
+}
+
+function show(){
+  const n=seeds.length;
+  stat.textContent=n?`${n} crystal${n>1?'s':''} · ${grains.toLocaleString()} ice grains`:'Empty pane';
+}
+
+function loop(){
+  const busy=tick(+$('speed').value*3000);
+  show();
+  raf=busy?requestAnimationFrame(loop):0;
+}
+function go(){if(!still&&!raf)raf=requestAnimationFrame(loop)}
+
+function seedAt(px,py){
+  const s=addSeed(Math.round(px/G),Math.round(py/G));
+  if(!s)return;
+  if(still){grow(s);show()}else go();
+}
+
+cv.addEventListener('click',e=>{const b=cv.getBoundingClientRect();seedAt(e.clientX-b.left,e.clientY-b.top)});
+$('clear').addEventListener('click',()=>setup());
+$('fresh').addEventListener('click',()=>{setup();const b=cv.getBoundingClientRect();seedAt(b.width/2,b.height/2)});
+$('sym').addEventListener('click',e=>{sym=!sym;e.currentTarget.setAttribute('aria-pressed',sym);e.currentTarget.textContent=sym?'Six-fold':'Wild frost'});
+
+function start(){
+  setup();
+  const b=cv.getBoundingClientRect();
+  const s=addSeed(Math.round(b.width/2/G),Math.round(b.height/2/G));
+  if(s){
+    let guard=0;
+    while(s.r<s.max*.45&&guard++<2000)walk(s,2000,+$('stick').value);
+    if(still)grow(s);
+  }
+  show();go();
+}
+
+let last=0;
+const ro=new ResizeObserver(()=>{const w=cv.clientWidth;if(Math.abs(w-last)>40){last=w;cancelAnimationFrame(raf);raf=0;start()}});
+ro.observe(cv);
+}
+</script>
+</body>
+</html>

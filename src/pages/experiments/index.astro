@@ -1,7 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import FilterList from '../../components/FilterList.astro';
-import { publicExperiments } from '../../data/experiments';
+import { publicExperiments, allWithClaude } from '../../data/experiments';
 
 const kinds = [...new Set(publicExperiments.map((e) => e.kind))];
 ---
@@ -10,7 +10,7 @@ const kinds = [...new Set(publicExperiments.map((e) => e.kind))];
     <section class="page-hero">
       <p class="eyebrow">Made for fun</p>
       <h1 class="display">Toys and experiments</h1>
-      <p class="lede">Small things made for fun, many of them built with Claude. Most run in the browser.</p>
+      <p class="lede">{allWithClaude ? 'Small things I made with Claude, for fun.' : 'Small things I made for fun, most of them with Claude.'} They all run in the browser.</p>
     </section>
 
     <section aria-labelledby="list-h" class="list">

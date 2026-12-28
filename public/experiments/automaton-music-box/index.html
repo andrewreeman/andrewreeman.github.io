@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Automaton music box</title>
+<meta name="claude:search" content="A music box whose paper roll is written by a one-dimensional cellular automaton such as Rule 30, 90 or 110. The punched strip scrolls up into a metal comb and each hole plucks a tuned tine. Pick the rule, scale and tempo, or click holes in the strip to change the future. A generative music toy and sequencer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1b3bb3;--deep:#132a85;--ink:#ffffff;--dim:#c3cff7;--paper:#f6f3ea;--hole:#1d2547;--acc:#ff5a4e;--steel:#dfe5f0}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+@media(prefers-color-scheme:light){:root:not([data-theme=dark]){--bg:#2346c9;--deep:#1a37a3}}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden}
+header,footer{padding:12px max(16px,4vw);display:flex;flex-wrap:wrap;gap:6px 24px;align-items:baseline;justify-content:space-between}
+h1{margin:0;font:600 clamp(30px,5vw,46px)/1.05 Sora,system-ui,sans-serif}
+header p{margin:0;color:var(--dim);max-width:46ch}
+main{position:relative;overflow:hidden;background:linear-gradient(var(--bg),var(--deep))}
+canvas{display:block;width:100%;height:100%;touch-action:manipulation;cursor:pointer}
+#stat{order:3;flex-basis:100%;font-size:14px}
+footer{background:var(--deep);align-items:center;gap:10px 18px;padding-block:12px 14px}
+.grp{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.lab{color:var(--dim);font-size:14px;margin-right:2px}
+button,select,input[type=number]{font:500 15px Inter,system-ui,sans-serif;color:var(--ink);background:#ffffff14;border:1px solid #ffffff33;border-radius:999px;min-height:44px;padding:0 16px;cursor:pointer}
+input[type=number]{width:84px;font-size:16px;padding:0 12px;cursor:text}
+select{font-size:16px;appearance:none;padding-right:30px;background-image:linear-gradient(45deg,transparent 50%,#fff 50%),linear-gradient(135deg,#fff 50%,transparent 50%);background-position:calc(100% - 17px) 50%,calc(100% - 12px) 50%;background-size:5px 5px;background-repeat:no-repeat}
+select option{color:#000}
+button:hover{background:#ffffff26}
+button[aria-pressed=true]{background:var(--paper);color:var(--hole);border-color:var(--paper)}
+#play{background:var(--acc);border-color:var(--acc);min-width:104px;font-weight:600}
+#play:hover{filter:brightness(1.08)}
+input[type=range]{width:min(150px,36vw);accent-color:var(--acc);height:44px}
+label{display:flex;align-items:center;gap:8px;color:var(--dim);font-size:14px}
+:focus-visible{outline:2px solid #fff;outline-offset:2px}
+</style>
+<script src="/experiments/back-link.js" defer></script>
+</head>
+<body>
+<header>
+  <h1>Automaton music box</h1>
+  <p id="stat"></p>
+  <p>Each row of the paper strip is the next generation of a cellular automaton. Click a hole below the comb to change what plays next.</p>
+</header>
+<main><canvas id="c" aria-label="Punched paper strip scrolling into a music box comb"></canvas></main>
+<footer>
+  <div class="grp">
+    <button id="play" type="button">Play</button>
+    <span class="lab">Rule</span>
+    <span class="grp" id="rules"></span>
+    <input id="rule" type="number" min="0" max="255" value="30" aria-label="Rule number">
+  </div>
+  <div class="grp">
+    <select id="scale" aria-label="Scale"></select>
+    <button id="mode" type="button" aria-pressed="true" title="Only cells that have just switched on are played">Births only</button>
+    <label for="tempo">Tempo<input id="tempo" type="range" min="60" max="420" step="10" value="200"></label>
+    <span class="lab">Seed</span>
+    <button id="s1" type="button">One</button>
+    <button id="sr" type="button">Random</button>
+    <button id="s0" type="button">Blank</button>
+  </div>
+</footer>
+<script>
+{
+const COLS=20,AHEAD=48;
+const SCALES={'Major pentatonic':[0,2,4,7,9],'Minor pentatonic':[0,3,5,7,10],'Hirajoshi':[0,2,3,7,8],'Whole tone':[0,2,4,6,8,10],'Dorian':[0,2,3,5,7,9,10]};
+const PRESETS=[30,90,110,150,105,73,45];
+const $=id=>document.getElementById(id);
+const cv=$('c'),cx=cv.getContext('2d'),stat=$('stat');
+
+let saved={};try{saved=JSON.parse(localStorage.getItem('amb')||'{}')}catch(e){}
+const st={rule:saved.rule??30,scale:saved.scale??'Major pentatonic',births:saved.births??true,rpm:saved.rpm??200};
+const save=()=>{try{localStorage.setItem('amb',JSON.stringify(st))}catch(e){}};
+
+let rows=[],rowTime=[],nextIdx=0,playing=false,ac=null,master,delay,fb,nextTime=0,lastCur=-1;
+const hit=new Float64Array(COLS).fill(-9);
+
+const seedOne=()=>{const r=new Uint8Array(COLS);r[COLS>>1]=1;return r};
+const seedRand=()=>Uint8Array.from({length:COLS},()=>Math.random()<.35?1:0);
+const evolve=p=>{const n=new Uint8Array(COLS);for(let c=0;c<COLS;c++){const l=p[(c+COLS-1)%COLS],m=p[c],r=p[(c+1)%COLS];n[c]=(st.rule>>(l<<2|m<<1|r))&1}return n};
+const ensure=n=>{while(rows.length<=n)rows.push(evolve(rows[rows.length-1]))};
+const recompute=from=>{for(let j=Math.max(1,from);j<rows.length;j++)rows[j]=evolve(rows[j-1])};
+const sounds=(i,c)=>rows[i][c]&&(!st.births||i===0||!rows[i-1][c]);
+const reseed=r=>{ensure(nextIdx);rows[nextIdx]=r;recompute(nextIdx+1)};
+rows=[seedOne()];ensure(AHEAD);
+
+const freq=c=>{const d=SCALES[st.scale],o=Math.floor(c/d.length);return 130.81*2**((12*o+d[c%d.length])/12)*(d.length>5?1.5:1)};
+const step=()=>60/st.rpm;
+
+function initAudio(){
+  ac=new (window.AudioContext||window.webkitAudioContext)();
+  const comp=ac.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=4;comp.connect(ac.destination);
+  master=ac.createGain();master.gain.value=.8;master.connect(comp);
+  // echo
+  delay=ac.createDelay(2);fb=ac.createGain();fb.gain.value=.32;const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2600;
+  const send=ac.createGain();send.gain.value=.28;master.connect(send);send.connect(delay);delay.connect(lp);lp.connect(fb);fb.connect(delay);lp.connect(comp);
+  // small room reverb from decaying noise
+  const len=ac.sampleRate*2.4,ir=ac.createBuffer(2,len,ac.sampleRate);
+  for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len)**3.2}
+  const verb=ac.createConvolver();verb.buffer=ir;const vs=ac.createGain();vs.gain.value=.22;master.connect(vs);vs.connect(verb);verb.connect(comp);
+  setDelay();
+}
+const setDelay=()=>{if(delay)delay.delayTime.setTargetAtTime(Math.min(1.9,step()*1.5),ac.currentTime,.05)};
+
+function pluck(t,f,g){
+  const dec=Math.min(3.2,Math.max(.7,2.4*(260/f)**.45));
+  const o=ac.createOscillator(),e=ac.createGain();o.frequency.value=f;
+  e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(g,t+.003);e.gain.exponentialRampToValueAtTime(1e-4,t+dec);
+  o.connect(e);e.connect(master);o.start(t);o.stop(t+dec+.05);
+  const f2=f*6.27; // second bending mode of a cantilevered tine
+  if(f2<12000){const o2=ac.createOscillator(),e2=ac.createGain();o2.frequency.value=f2;
+    e2.gain.setValueAtTime(0,t);e2.gain.linearRampToValueAtTime(g*.35,t+.002);e2.gain.exponentialRampToValueAtTime(1e-4,t+dec*.18);
+    o2.connect(e2);e2.connect(master);o2.start(t);o2.stop(t+dec*.18+.05)}
+}
+
+function schedule(){
+  if(!playing)return;
+  while(nextTime<ac.currentTime+.12){
+    ensure(nextIdx+AHEAD);
+    const cols=[];for(let c=0;c<COLS;c++)if(sounds(nextIdx,c))cols.push(c);
+    const g=.32/Math.sqrt(Math.max(1,cols.length));
+    for(const c of cols){pluck(nextTime,freq(c),g*(.85+Math.random()*.3));hit[c]=nextTime}
+    rowTime[nextIdx]=nextTime;nextIdx++;nextTime+=step();
+    if(nextIdx>140){rows.splice(0,60);rowTime.splice(0,60);nextIdx-=60}
+  }
+}
+setInterval(schedule,25);
+
+function cur(){
+  if(!playing||!ac)return nextIdx-1;
+  const now=ac.currentTime;let k=nextIdx-1;
+  while(k>0&&rowTime[k]>now)k--;
+  if(rowTime[k]==null||rowTime[k]>now)return k-1;
+  return k+Math.min(1,(now-rowTime[k])/step());
+}
+
+// layout
+let W=0,H=0,dpr=1,sx=0,cw=0,rh=0,combY=0;
+function size(){
+  dpr=Math.min(2,devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;
+  const sw=Math.min(W-32,620);cw=sw/COLS;rh=Math.max(14,cw*.7);sx=(W-sw)/2;combY=Math.round(Math.max(H*.45,rh*6));
+}
+const ro=new ResizeObserver(size);ro.observe(cv);
+
+function rr(x,y,w,h,r){cx.beginPath();cx.roundRect?cx.roundRect(x,y,w,h,r):cx.rect(x,y,w,h)}
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function draw(){
+  requestAnimationFrame(draw);
+  if(!W)return;
+  cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,W,H);
+  const c0=cur(),now=ac?ac.currentTime:0,sw=cw*COLS;
+  ensure(Math.ceil(c0)+Math.ceil((H-combY)/rh)+3);
+  // paper strip with shadow
+  cx.fillStyle='#0003';cx.fillRect(sx+6,0,sw,H);
+  cx.fillStyle='#f6f3ea';cx.fillRect(sx,0,sw,H);
+  // sprocket edge marks
+  cx.fillStyle='#e4ddcc';const off=((c0*rh)%(rh*2)+rh*2)%(rh*2);
+  for(let y=-off;y<H;y+=rh*2){cx.fillRect(sx-10,y+combY%(rh*2),6,rh*.8);cx.fillRect(sx+sw+4,y+combY%(rh*2),6,rh*.8)}
+  // holes
+  const first=Math.max(0,Math.floor(c0-combY/rh)-1),last=Math.min(rows.length-1,Math.ceil(c0+(H-combY)/rh)+1);
+  const hw=cw*.58,hh=rh*.56;
+  for(let i=first;i<=last;i++){
+    const y=combY+(i-c0)*rh,r=rows[i],past=i<=c0+1e-6;
+    for(let c=0;c<COLS;c++){if(!r[c])continue;
+      const x=sx+c*cw+(cw-hw)/2,s=sounds(i,c);
+      if(past&&s&&rowTime[i]!=null){const a=Math.exp(-(now-rowTime[i])*1.6);
+        cx.fillStyle=`rgba(255,90,78,${.35+.65*a})`}
+      else cx.fillStyle=s?'#1d2547':'#1d254766';
+      rr(x,y-hh/2,hw,hh,Math.min(hw,hh)/2);cx.fill()}
+  }
+  // comb plate and tines
+  const plateBot=i=>combY-rh*(2.4+2.2*(1-i/(COLS-1))),plateTop=i=>plateBot(i)-rh*2.4;
+  cx.fillStyle='#0004';cx.beginPath();cx.moveTo(sx-24,plateTop(0)+8);cx.lineTo(sx+sw+24,plateTop(COLS-1)+8);
+  cx.lineTo(sx+sw+24,plateBot(COLS-1)+8);cx.lineTo(sx-24,plateBot(0)+8);cx.fill();
+  const g=cx.createLinearGradient(0,0,0,combY);g.addColorStop(0,'#aab4c8');g.addColorStop(1,'#eef2f8');
+  for(let c=0;c<COLS;c++){
+    const age=now-hit[c],v=reduce||age<0?0:Math.sin(age*70)*Math.exp(-age*7)*cw*.12;
+    const x=sx+c*cw+cw*.24+v,w=cw*.52,top=plateBot(c)-2;
+    cx.fillStyle=g;rr(x,top,w,combY-top,[0,0,w*.3,w*.3]);cx.fill();
+    if(age>=0&&age<.6){cx.fillStyle=`rgba(255,90,78,${.9*(1-age/.6)})`;rr(x,combY-rh*.9,w,rh*.9,w*.3);cx.fill()}
+  }
+  cx.fillStyle='#dfe5f0';cx.beginPath();cx.moveTo(sx-24,plateTop(0));cx.lineTo(sx+sw+24,plateTop(COLS-1));
+  cx.lineTo(sx+sw+24,plateBot(COLS-1));cx.lineTo(sx-24,plateBot(0));cx.fill();
+  cx.strokeStyle='#9aa6bd';cx.lineWidth=3;cx.beginPath();cx.moveTo(sx-24,plateTop(0));cx.lineTo(sx+sw+24,plateTop(COLS-1));cx.stroke();
+  cx.fillStyle='#9aa6bd';for(let k=0;k<3;k++){const t=(k+.5)/3,x=sx-24+t*(sw+48),y=plateTop(0)+(plateTop(COLS-1)-plateTop(0))*t+rh*1.2;cx.beginPath();cx.arc(x,y,Math.max(3,rh*.22),0,7);cx.fill()}
+  // comb line
+  cx.fillStyle='#ff5a4e';cx.fillRect(sx-14,combY-1,8,2);cx.fillRect(sx+sw+6,combY-1,8,2);
+  // status
+  const ci=Math.max(0,Math.round(c0));let n=0;if(rows[ci])for(let c=0;c<COLS;c++)n+=sounds(ci,c)?1:0;
+  if(Math.round(c0)!==lastCur){lastCur=Math.round(c0);stat.textContent=`Rule ${st.rule} · ${st.scale.toLowerCase()} · generation ${ci}`}
+}
+requestAnimationFrame(draw);
+
+cv.addEventListener('pointerdown',e=>{
+  const b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;
+  const c=Math.floor((x-sx)/cw),i=Math.round(cur()+(y-combY)/rh);
+  if(c<0||c>=COLS||i<nextIdx)return;
+  ensure(i);rows[i][c]^=1;recompute(i+1);
+});
+
+// controls
+$('rules').innerHTML=PRESETS.map(r=>`<button type="button" data-r="${r}">${r}</button>`).join('');
+$('scale').innerHTML=Object.keys(SCALES).map(s=>`<option>${s}</option>`).join('');
+const sync=()=>{
+  document.querySelectorAll('[data-r]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.r===st.rule));
+  $('rule').value=st.rule;$('scale').value=st.scale;$('tempo').value=st.rpm;
+  $('mode').setAttribute('aria-pressed',st.births);$('mode').textContent=st.births?'Births only':'Every hole';
+  lastCur=null;save();
+};
+const setRule=r=>{st.rule=Math.max(0,Math.min(255,r|0));ensure(nextIdx);recompute(nextIdx);sync()};
+$('rules').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(b)setRule(+b.dataset.r)});
+$('rule').addEventListener('change',e=>setRule(+e.target.value));
+$('scale').addEventListener('change',e=>{st.scale=e.target.value;sync()});
+$('mode').addEventListener('click',()=>{st.births=!st.births;sync()});
+$('tempo').addEventListener('input',e=>{st.rpm=+e.target.value;setDelay();save()});
+$('s1').addEventListener('click',()=>reseed(seedOne()));
+$('sr').addEventListener('click',()=>reseed(seedRand()));
+$('s0').addEventListener('click',()=>reseed(new Uint8Array(COLS)));
+$('play').addEventListener('click',async()=>{
+  try{
+    if(!ac)initAudio();
+    if(ac.state!=='running')await ac.resume();
+  }catch(err){stat.textContent='Audio could not start in this browser.';return}
+  playing=!playing;
+  if(playing){nextTime=ac.currentTime+.06;rowTime[nextIdx-1]=nextTime-step()}
+  $('play').textContent=playing?'Pause':'Play';
+});
+sync();
+}
+</script>
+</body>
+</html>
