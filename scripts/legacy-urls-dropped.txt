@@ -1,0 +1,27 @@
+# Files the Jekyll site served that the Astro site deliberately stops serving.
+# check-urls.mjs skips these. One path per line; # starts a comment.
+
+# Served by accident: Jekyll copied every unexcluded file in the repo.
+start.sh
+test.html
+website.code-workspace
+js/package.json
+
+# Old theme CSS, replaced by the new design.
+assets/css/style.css
+css/main.css
+
+# Home page pagination. The new home page doesn't paginate.
+page2/index.html
+page3/index.html
+page4/index.html
+page5/index.html
+page6/index.html
+page7/index.html
+page8/index.html
+page9/index.html
+page10/index.html
+page11/index.html
+page12/index.html
+page13/index.html
+page14/index.html

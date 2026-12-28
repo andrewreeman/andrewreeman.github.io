@@ -1,0 +1,38 @@
+---
+import Base from '../../layouts/Base.astro';
+---
+<Base title="About" description="About Andrew Reeman, software developer.">
+  <div class="wrap">
+    <section class="page-hero">
+      <p class="eyebrow">About</p>
+      <h1 class="display">Andrew Reeman</h1>
+      <p class="lede">I'm a software developer. In my own time I build audio tools, play piano and make small experiments for fun.</p>
+    </section>
+
+    <section class="body">
+      <p><a href="/spectralsuite/">Spectral Suite</a> is my collection of free, open-source audio plugins that work in the frequency domain.</p>
+      <p>On the <a href="/piano/">piano</a> I'm recording my way through the Yamaha 50 Classics.</p>
+      <p>The <a href="/experiments/">experiments</a> are small things I've made to play with, like the interactive pages about how SQL Server stores data.</p>
+      <p>You can find my code on <a href="https://github.com/andrewreeman">GitHub</a>.</p>
+    </section>
+  </div>
+</Base>
+
+<style>
+  .body {
+    max-width: 640px;
+    padding-bottom: 96px;
+    font-size: 17px;
+    color: var(--ink-2);
+  }
+
+  .body p {
+    margin: 0 0 18px;
+  }
+
+  .body a {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+</style>

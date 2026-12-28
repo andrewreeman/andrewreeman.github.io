@@ -1,0 +1,39 @@
+---
+// The spectrum motif: a row of bars, one in seven in the accent colour.
+// Decorative only, so it is hidden from screen readers.
+interface Props {
+  heights: number[]; // percentages, 0-100
+  height?: string;
+  dark?: boolean;
+  baseline?: boolean;
+}
+const { heights, height = '200px', dark = false, baseline = false } = Astro.props;
+---
+<div class:list={['bars', { dark, baseline }]} style={`height: ${height}`} aria-hidden="true">
+  {heights.map((h, i) => <span class:list={{ hot: i % 7 === 6 }} style={`height: ${h}%`}></span>)}
+</div>
+
+<style>
+  .bars {
+    display: flex;
+    align-items: flex-end;
+    gap: clamp(1px, 0.35vw, 4px);
+  }
+
+  .bars.baseline {
+    border-bottom: 2px solid var(--ink);
+  }
+
+  .bars span {
+    flex: 1;
+    background: var(--ink);
+  }
+
+  .bars.dark span {
+    background: #3b404c;
+  }
+
+  .bars span.hot {
+    background: var(--accent);
+  }
+</style>

@@ -1,0 +1,36 @@
+---
+import Base from '../../layouts/Base.astro';
+import { getPosts, postDate, postTitle, postUrl } from '../../lib/posts';
+import { formatDate } from '../../lib/format';
+
+const notes = await getPosts('notes');
+---
+<Base title="Notes" description="Notes by Andrew Reeman: everything that isn't a release or a recording.">
+  <div class="wrap">
+    <section class="page-hero">
+      <p class="eyebrow">Writing</p>
+      <h1 class="display">Notes</h1>
+      <p class="lede">Everything that isn't a release or a recording.</p>
+    </section>
+
+    <section aria-label="All notes" class="list">
+      <ol class="rows">
+        {notes.map((post) => (
+          <li>
+            <a href={postUrl(post)}>
+              <span class="when">{formatDate(postDate(post))}</span>
+              <span class="what">{postTitle(post)}</span>
+            </a>
+          </li>
+        ))}
+      </ol>
+    </section>
+  </div>
+</Base>
+
+<style>
+  .list {
+    padding-bottom: 96px;
+    max-width: 800px;
+  }
+</style>

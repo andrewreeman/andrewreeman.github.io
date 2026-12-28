@@ -1,4 +1,4 @@
-# Checks pull requests before they reach master, where jekyll.yml deploys the site.
+# Checks pull requests before they reach master, where deploy.yml deploys the site.
 name: PR checks
 
 on:
@@ -19,22 +19,24 @@ jobs:
       - name: Validate spectral_suite_publish.json
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: python3 .github/scripts/check_publish_json.py spectral_suite_publish.json --base-ref "origin/${{ github.base_ref }}"
+        run: python3 .github/scripts/check_publish_json.py public/spectral_suite_publish.json --base-ref "origin/${{ github.base_ref }}"
 
-  build:
-    name: Jekyll build
+  astro:
+    name: Astro build and legacy URLs
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Setup Ruby
-        # Same pinned action and Ruby as jekyll.yml
-        uses: ruby/setup-ruby@4a9ddd6f338a97768b8006bf671dfbad383215f4
+      - name: Setup Node
+        uses: actions/setup-node@v4
         with:
-          ruby-version: '3.3'
-          bundler-cache: true
-          cache-version: 0
-      - name: Build with Jekyll
-        run: bundle exec jekyll build
-        env:
-          JEKYLL_ENV: production
+          node-version-file: .node-version
+          cache: npm
+      - name: Install
+        run: npm ci
+      - name: Type-check
+        run: npm run check
+      - name: Build with Astro
+        run: npm run build
+      - name: Check every legacy URL is still served
+        run: npm run check-urls

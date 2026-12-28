@@ -1,0 +1,24 @@
+---
+// Every post: old ones at the URL they had on the Jekyll site (their
+// permalink field), new ones at /posts/<slug>. See src/lib/posts.ts.
+import { getCollection, render } from 'astro:content';
+import Post from '../layouts/Post.astro';
+import { postDate, postRoute, postSection, postTitle, SECTION_NAMES } from '../lib/posts';
+
+export async function getStaticPaths() {
+  const posts = await getCollection('posts');
+  return posts.map((post) => ({
+    // With build.format 'preserve', "a/b" builds a/b.html.
+    params: { permalink: postRoute(post) },
+    props: { post },
+  }));
+}
+
+const { post } = Astro.props;
+const { Content } = await render(post);
+const section = postSection(post);
+const sectionHref = { spectral: '/spectralsuite/', piano: '/piano/', notes: '/notes/' }[section];
+---
+<Post title={postTitle(post)} date={postDate(post)} section={SECTION_NAMES[section]} sectionHref={sectionHref}>
+  <Content />
+</Post>
